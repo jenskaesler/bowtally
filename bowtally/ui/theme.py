@@ -363,6 +363,14 @@ QLabel#drawerTitle {{ font-size: 14pt; font-weight: 700; }}
 QWidget#drawerFooter {{ border-top: 1px solid {t['border']}; background: {t['surface']}; }}
 QToolButton#iconButton {{ border: none; border-radius: 6px; padding: 4px; background: transparent; }}
 QToolButton#iconButton:hover {{ background: {t['hover']}; }}
+/* formatting bar of MarkdownEdit: own strip above the text, buttons with a visible frame */
+QWidget#mdToolbar {{ background: {t['bg']}; border-bottom: 1px solid {t['border']};
+    border-top-left-radius: 7px; border-top-right-radius: 7px; }}
+QToolButton#mdButton {{ border: 1px solid {t['border']}; border-radius: 4px; padding: 0;
+    background: {t['surface']}; color: {t['text']}; }}
+QToolButton#mdButton:hover {{ background: {t['hover']}; border-color: {t['disabled']}; }}
+QToolButton#mdButton:checked {{ background: {t['primary_soft']}; border-color: {t['primary']};
+    color: {t['primary']}; }}
 
 /* form fields */
 QLabel#fieldLabel {{ font-weight: 600; font-size: 9pt; }}

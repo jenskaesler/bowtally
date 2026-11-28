@@ -11,17 +11,18 @@ from PySide6.QtWidgets import QHBoxLayout, QTextEdit, QToolButton, QWidget
 from bowtally.services import markup
 
 _LIST_STYLES = {"ul": QTextListFormat.Style.ListDisc, "ol": QTextListFormat.Style.ListDecimal}
-TOOLBAR_H = 26
+TOOLBAR_H = 32
 
 
 class MarkdownEdit(QTextEdit):
     def __init__(self, text: str = "", parent=None):
         super().__init__(parent)
         self.setTabChangesFocus(True)
-        self._bar = QWidget(self)
+        self._bar = QWidget(self, objectName="mdToolbar")
+        self._bar.setAutoFillBackground(True)
         lay = QHBoxLayout(self._bar)
-        lay.setContentsMargins(4, 2, 4, 0)
-        lay.setSpacing(2)
+        lay.setContentsMargins(6, 4, 6, 4)
+        lay.setSpacing(4)
         self._buttons = {}
         for key, label, tip, slot in (
                 ("b", "F", "Fett (Strg+B)", lambda: self._toggle("b")),
@@ -29,9 +30,9 @@ class MarkdownEdit(QTextEdit):
                 ("s", "S", "Durchgestrichen", lambda: self._toggle("s")),
                 ("ul", "•", "Aufzählung", lambda: self._list("ul")),
                 ("ol", "1.", "Nummerierung", lambda: self._list("ol"))):
-            btn = QToolButton(objectName="iconButton", toolTip=tip, checkable=True)
+            btn = QToolButton(objectName="mdButton", toolTip=tip, checkable=True)
             btn.setText(label)
-            btn.setFixedSize(24, 22)
+            btn.setFixedSize(26, 22)
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             f = btn.font()
             f.setBold(key == "b")
