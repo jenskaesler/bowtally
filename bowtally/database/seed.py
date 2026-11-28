@@ -36,6 +36,7 @@ DEFAULT_SETTINGS = [
     ("result_auto_rank", "true", "behavior", "boolean",
      "Rang automatisch neu berechnen bei Änderung"),
     ("ui_language", "de", "ui", "string", "Sprache (Vorbereitung für i18n, aktuell nur de)"),
+    ("calendar_state", "", "ui", "string", "Bundesland für die Feiertage im Kalender"),
     ("announcement_payment_hint",
      "Überweisungen ohne vorherige Anmeldung werden nicht als Startgeld anerkannt und gehen "
      "als Spende an den Verein.", "templates", "string",

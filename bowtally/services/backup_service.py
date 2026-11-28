@@ -16,7 +16,7 @@ from bowtally.services import settings_service as ss
 
 EXPORT_TABLE_ORDER = [
     "app_settings", "club_profile", "scoring_rules", "bow_classes", "archers",
-    "tournament_phases", "tournaments", "announcement_links", "entry_fees",
+    "tournament_phases", "tournaments", "announcement_links", "calendar_events", "entry_fees",
     "tournament_participants",
     "tournament_rounds", "scores", "members", "tournament_helpers", "member_helper_history",
     "member_files", "archer_files",
@@ -26,6 +26,7 @@ EXPORT_TABLE_ORDER = [
     "tournament_bow_classes",
 ]
 FILE_TABLES = ("member_files", "archer_files", "inventory_files")   # table name = folder name below the app data folder
+IMAGES_DIR = "text_images"      # pictures of the formatted text fields (no table of their own)
 
 
 class BackupPasswordRequired(ValueError):
@@ -157,6 +158,10 @@ def save_backup_to_zip(backup_dict: dict, path, logo_path: str | None, password:
                 source = config.APP_DATA_DIR / row["stored_path"]
                 if source.is_file():
                     zf.write(source, row["stored_path"])
+        images = config.APP_DATA_DIR / IMAGES_DIR
+        for picture in (images.iterdir() if images.is_dir() else ()):
+            if picture.is_file():
+                zf.write(picture, f"{IMAGES_DIR}/{picture.name}")
 
 
 # ------------------------------------------------------------------ backup
@@ -516,7 +521,7 @@ def _extract_files(zf, names: list[str]) -> dict[str, Path]:
     """Unpack each file folder into a staging folder next to the final one: {folder: staging}."""
     stagings = {}
     try:
-        for folder in FILE_TABLES:
+        for folder in FILE_TABLES + (IMAGES_DIR,):
             staging = stagings[folder] = config.APP_DATA_DIR / f"{folder}.restoring"
             shutil.rmtree(staging, ignore_errors=True)
             staging.mkdir(parents=True)

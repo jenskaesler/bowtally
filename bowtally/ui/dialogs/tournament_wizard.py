@@ -166,6 +166,20 @@ def _form() -> QFormLayout:
     return f
 
 
+def _show_row(form: QFormLayout, field: QWidget, on: bool) -> None:
+    """Show / hide a form row without moving the other rows: the space stays reserved
+    (setRowVisible would re-layout the page and resize the neighbouring widgets)."""
+    row, _role = form.getWidgetPosition(field)
+    for role in (QFormLayout.ItemRole.LabelRole, QFormLayout.ItemRole.FieldRole):
+        item = form.itemAt(row, role)
+        w = item.widget() if item else None
+        if w is not None:
+            policy = w.sizePolicy()
+            policy.setRetainSizeWhenHidden(True)
+            w.setSizePolicy(policy)
+            w.setVisible(on)
+
+
 def _lbl(text: str) -> QLabel:
     lbl = QLabel(text)
     lbl.setFixedWidth(WIZARD_LABEL_W)
@@ -465,8 +479,8 @@ class TournamentWizard(QWizard):
         draw = self._draw_cb.isChecked()
         if not draw and not self._groups_manual:
             self.groups.setText(self._auto_groups())
-        self._config_form.setRowVisible(self.groups, not draw)
-        self._config_form.setRowVisible(self._groups_hint, not draw)
+        _show_row(self._config_form, self.groups, not draw)
+        _show_row(self._config_form, self._groups_hint, not draw)
 
     def _init_round_table(self):
         """Populate round table on page creation from existing rounds or defaults."""
@@ -614,8 +628,8 @@ class TournamentWizard(QWizard):
         form.addRow(_lbl("Schießbeginn"), self.shooting_time)
         form.addRow("", self.practice)
         form.addRow(_lbl("Einschießbereich"), self.practice_location)
-        self.practice.toggled.connect(lambda on: form.setRowVisible(self.practice_location, on))
-        form.setRowVisible(self.practice_location, self.practice.isChecked())
+        self.practice.toggled.connect(lambda on: _show_row(form, self.practice_location, on))
+        _show_row(form, self.practice_location, self.practice.isChecked())
         page.body.addLayout(form)
         page.body.addStretch()
         return page

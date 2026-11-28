@@ -113,7 +113,7 @@ def generate_announcement_pdf(tournament_id: int, path: str | Path | None = None
         return [KeepTogether([Paragraph(HEADINGS[key], st["h"]), *flowables])]
 
     def lines(*items):
-        return [Paragraph(markup.to_reportlab(i), st["p"]) for i in items if i]
+        return [f for i in items if i for f in tpl.md_flowables(i, st["p"], width)]
 
     story = []
     # header: club name left, logo right, rule
@@ -132,7 +132,7 @@ def generate_announcement_pdf(tournament_id: int, path: str | Path | None = None
     story.append(Paragraph(_esc(class_names), st["subtitle"]))
     intro, closing = split_info(t.additional_info)
     if intro:
-        story += [Spacer(1, 3 * mm), Paragraph(markup.to_reportlab(intro), st["p"])]
+        story += [Spacer(1, 3 * mm), *tpl.md_flowables(intro, st["p"], width)]
 
     schedule = [german_date(t.date)]
     if t.checkin_start_time:
@@ -206,12 +206,12 @@ def generate_announcement_pdf(tournament_id: int, path: str | Path | None = None
     notes = [n.strip() for n in (t.legal_notes or "").splitlines() if n.strip()]
     if notes:
         story += section("notes", ListFlowable(
-            [ListItem(Paragraph(markup.to_reportlab(markup.unlist(n)), st["p"]), leftIndent=12)
+            [ListItem(tpl.md_flowables(markup.unlist(n), st["p"], width - 12), leftIndent=12)
              for n in notes],
             bulletType="bullet", start="•", leftIndent=12))
 
     if closing:
-        story += [Spacer(1, 6 * mm), Paragraph(markup.to_reportlab(closing), st["p"])]
+        story += [Spacer(1, 6 * mm), *tpl.md_flowables(closing, st["p"], width)]
     if club.get("club_name"):
         story.append(Paragraph(_esc(club["club_name"]), st["sign"]))
     if ss.get_bool("print_show_logo"):
@@ -224,8 +224,8 @@ def generate_announcement_pdf(tournament_id: int, path: str | Path | None = None
                   .replace("\r\n", "\n").split("\n\n") if p.strip()]
     if conditions:
         story += [PageBreak()] + section("conditions",
-                                         ListFlowable([ListItem(Paragraph(markup.to_reportlab(
-                                             markup.unlist(c)), st["p"]),
+                                         ListFlowable([ListItem(tpl.md_flowables(
+                                             markup.unlist(c), st["p"], width - 12),
                                                                 leftIndent=12)
                                                        for c in conditions],
                                                       bulletType="bullet", start="•", leftIndent=12))

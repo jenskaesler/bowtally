@@ -17,9 +17,10 @@ from PySide6.QtWidgets import (
     QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
+from bowtally.services import calendar_service as cal
 from bowtally.services import settings_service as ss
 from bowtally.services import tournament_service as ts
-from bowtally.ui import button
+from bowtally.ui import button, show_error
 from bowtally.ui import theme
 from bowtally.ui.components.status_chip import PHASE_KINDS
 
@@ -177,36 +178,75 @@ class _HoverCard(QFrame):
 # Day cell
 # ---------------------------------------------------------------------------
 
-def _new_tournament_menu(parent, d: date, emit) -> None:
+def _new_tournament_menu(parent, d: date, emit, extra: list | None = None) -> None:
     """Right-click menu of a calendar day: create a tournament on that date."""
     from PySide6.QtGui import QCursor
     from bowtally.ui.views import menu
-    menu(parent, [(f"Neues Turnier am {d:%d.%m.%Y}", lambda: emit(d), True)]).exec(QCursor.pos())
+    menu(parent, [(f"Neues Turnier am {d:%d.%m.%Y}", lambda: emit(d), True), *(extra or [])]
+         ).exec(QCursor.pos())
+
+
+def _off_day(d: date, holidays: dict) -> str:
+    """"holiday" | "weekend" | "" -> QSS property of the cell / mini-month day."""
+    return "holiday" if d in holidays else "weekend" if d.weekday() >= 5 else ""
+
+
+class _EventBadge(QLabel):
+    """Imported date (ICS): neutral strip, not clickable; the tooltip shows the details."""
+
+    def __init__(self, event, parent=None):
+        super().__init__(event.title, parent, objectName="eventBadge")
+        t = theme.current()
+        self.setStyleSheet(f"QLabel#eventBadge{{background:{t['bg']};color:{t['text2']};"
+                           f"border:1px dashed {t['border']};border-radius:3px;padding:1px 4px;}}")
+        self.setMaximumHeight(20)
+        f = self.font()
+        f.setPointSize(max(7, f.pointSize() - 2))
+        self.setFont(f)
+        span = (f"{event.date:%d.%m.} – {event.end_date:%d.%m.%Y}" if event.end_date
+                else f"{event.date:%d.%m.%Y}")
+        self.setToolTip("\n".join(filter(None, [event.title, span, event.location,
+                                                "Importierter Termin (Rechtsklick: löschen)"])))
 
 
 class _DayCell(QFrame):
     tournamentClicked = Signal(int)
     newRequested = Signal(object)        # date
+    eventDeleted = Signal()
     badgeHovered = Signal(object, object)
     badgeUnhovered = Signal()
 
-    def __init__(self, d: date, tournaments: list, is_other_month: bool = False, parent=None):
+    def __init__(self, d: date, tournaments: list, is_other_month: bool = False, parent=None,
+                 events: list | None = None, holiday: str | None = None):
         super().__init__(parent)
         self.setObjectName("dayCell")
         self.setMinimumHeight(80)
         self._date = d
-        self.setToolTip("Doppelklick oder Rechtsklick: neues Turnier an diesem Tag anlegen")
+        self._events = events or []
+        if holiday or d.weekday() >= 5:
+            self.setProperty("offday", "holiday" if holiday else "weekend")
+        self.setToolTip((f"{holiday}\n" if holiday else "")
+                        + "Doppelklick oder Rechtsklick: neues Turnier an diesem Tag anlegen")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(3, 2, 3, 2)
         lay.setSpacing(1)
 
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        if holiday:
+            name = QLabel(holiday, objectName="holidayName")
+            name.setToolTip(holiday)
+            head.addWidget(name, 1)
+        else:
+            head.addStretch(1)
         num = QLabel(str(d.day))
         num.setObjectName("dayNumber")
         if is_other_month:
             num.setProperty("otherMonth", True)
         elif d == date.today():
             num.setProperty("today", True)
-        lay.addWidget(num, 0, Qt.AlignmentFlag.AlignRight)
+        head.addWidget(num, 0, Qt.AlignmentFlag.AlignRight)
+        lay.addLayout(head)
 
         for t in tournaments[:_MAX_BADGES]:
             badge = _Badge(t)
@@ -219,6 +259,8 @@ class _DayCell(QFrame):
             more = QLabel(f"+{len(tournaments) - _MAX_BADGES} weitere",
                           objectName="pageSubtitle")
             lay.addWidget(more)
+        for ev in self._events[:max(0, _MAX_BADGES - len(tournaments))]:
+            lay.addWidget(_EventBadge(ev))
 
         lay.addStretch()
 
@@ -226,7 +268,17 @@ class _DayCell(QFrame):
         self.newRequested.emit(self._date)
 
     def contextMenuEvent(self, e):
-        _new_tournament_menu(self, self._date, self.newRequested.emit)
+        extra = [(f"Termin „{ev.title}“ löschen", lambda ev=ev: self._delete_event(ev), True)
+                 for ev in self._events]
+        _new_tournament_menu(self, self._date, self.newRequested.emit, extra)
+
+    def _delete_event(self, ev):
+        from bowtally.ui.components.confirm_dialog import ConfirmDialog
+        if ConfirmDialog.ask(self, "Termin löschen?", f"„{ev.title}“ wird aus dem Kalender "
+                             "entfernt (ein erneuter ICS-Import legt ihn wieder an).", "Löschen",
+                             destructive=True):
+            cal.delete_event(ev.id)
+            self.eventDeleted.emit()
 
 
 # ---------------------------------------------------------------------------
@@ -240,8 +292,10 @@ class _MiniMonth(QFrame):
     badgeHovered = Signal(object, object)   # tournament, global QPoint
     badgeUnhovered = Signal()
 
-    def __init__(self, year: int, month: int, by_date: dict, parent=None):
+    def __init__(self, year: int, month: int, by_date: dict, parent=None,
+                 events: dict | None = None, holidays: dict | None = None):
         super().__init__(parent, objectName="miniMonth")
+        events, holidays = events or {}, holidays or {}
         # a click on a tournament day waits for a possible double click (new tournament)
         self._click = QTimer(self, singleShot=True, interval=QApplication.doubleClickInterval())
         self._click.timeout.connect(lambda: self.dayClicked.emit(self._clicked))
@@ -296,6 +350,16 @@ class _MiniMonth(QFrame):
                 lbl.setStyleSheet(
                     f"background:{t_col['primary']};color:{t_col['on_primary']};"
                     f"border-radius:4px;font-weight:bold;")
+            elif d in events:
+                lbl.setStyleSheet(f"border:1px dashed {t_col['border']};border-radius:4px;")
+                lbl.setToolTip("\n".join(ev.title for ev in events[d]))
+                lbl.setCursor(Qt.CursorShape.PointingHandCursor)
+                lbl.mousePressEvent = lambda _e, d2=d: self._day_pressed(d2)
+            elif _off_day(d, holidays):
+                lbl.setStyleSheet(f"background:{t_col['warning_soft' if d in holidays else 'bg']};"
+                                  f"color:{t_col['text2']};border-radius:4px;")
+            if d in holidays and d not in by_date:
+                lbl.setToolTip(holidays[d])
             grid.addWidget(lbl, slot // 7 + 1, slot % 7)
 
         for c in range(7):
@@ -326,14 +390,15 @@ class _YearView(QWidget):
         self._grid = QGridLayout(self)
         self._grid.setSpacing(8)
 
-    def set_year(self, year: int, by_date: dict):
+    def set_year(self, year: int, by_date: dict, events: dict | None = None,
+                 holidays: dict | None = None):
         while self._grid.count():
             item = self._grid.takeAt(0)
             if w := item.widget():
                 w.deleteLater()
         for i in range(12):
             row, col = divmod(i, 4)
-            mm = _MiniMonth(year, i + 1, by_date)
+            mm = _MiniMonth(year, i + 1, by_date, events=events, holidays=holidays)
             mm.monthClicked.connect(self.monthClicked)
             mm.dayClicked.connect(self.dayClicked)
             mm.newRequested.connect(self.newRequested)
@@ -358,6 +423,8 @@ class CalendarView(QWidget):
         super().__init__(parent)
         self._tournaments: list = []
         self._by_date: dict = {}
+        self._events: dict = {}            # date -> [CalendarEvent]
+        self._holiday_cache: dict = {}     # year -> {date: name}
         self._anchor = date.today()
         self._mode = ss.get(_MODE_KEY, "month") or "month"
 
@@ -409,6 +476,9 @@ class CalendarView(QWidget):
         nav.addWidget(self._title_lbl, 1)
         nav.addLayout(mode_bar)
         nav.addSpacing(8)
+        nav.addWidget(button("ICS importieren", self._import_ics,
+                             tooltip="Termine aus einer Kalender-Datei (.ics) übernehmen; "
+                                     "sie erscheinen neben den Turnieren"))
         nav.addWidget(button("ICS exportieren", self._export_ics,
                              tooltip="Alle Turniere als Kalender-Datei exportieren"))
 
@@ -440,7 +510,21 @@ class CalendarView(QWidget):
         self._by_date = {}
         for t in self._tournaments:
             self._by_date.setdefault(t.date, []).append(t)
+        self._events = cal.events_by_date(cal.list_events())
+        self._holiday_cache = {}
         self._rebuild()
+
+    def _holidays(self, *years: int) -> dict:
+        out = {}
+        for year in years:
+            if year not in self._holiday_cache:
+                self._holiday_cache[year] = cal.holidays(year)
+            out.update(self._holiday_cache[year])
+        return out
+
+    def _cell(self, d: date, is_other_month: bool = False) -> "_DayCell":
+        return _DayCell(d, self._by_date.get(d, []), is_other_month, events=self._events.get(d),
+                        holiday=self._holidays(d.year).get(d))
 
     # ── navigation ──────────────────────────────────────────────────────────
 
@@ -500,7 +584,7 @@ class CalendarView(QWidget):
         year = self._anchor.year
         self._title_lbl.setText(str(year))
         view = _YearView()
-        view.set_year(year, self._by_date)
+        view.set_year(year, self._by_date, self._events, self._holidays(year))
         view.monthClicked.connect(self._on_year_month_click)
         view.dayClicked.connect(self._on_year_day_click)
         view.newRequested.connect(self.newTournament)
@@ -556,7 +640,7 @@ class CalendarView(QWidget):
             grid.addWidget(lbl, 0, col)
         for col in range(7):
             d = monday + timedelta(days=col)
-            cell = _DayCell(d, self._by_date.get(d, []))
+            cell = self._cell(d)
             self._connect_cell(cell)
             grid.addWidget(cell, 1, col)
             grid.setColumnStretch(col, 1)
@@ -568,6 +652,9 @@ class CalendarView(QWidget):
         self._title_lbl.setText(
             f"{_DAY_ABBR[d.weekday()]}, {d.day}. {_MONTH_NAMES[d.month - 1]} {d.year}")
         t_list = self._by_date.get(d, [])
+        holiday = self._holidays(d.year).get(d)
+        if holiday:
+            self._title_lbl.setText(self._title_lbl.text() + f"  ·  {holiday}")
         bar = QWidget()          # a widget, so _rebuild removes it again
         row = QHBoxLayout(bar)
         row.setContentsMargins(0, 0, 0, 0)
@@ -575,13 +662,23 @@ class CalendarView(QWidget):
         row.addWidget(button("Neues Turnier", lambda: self.newTournament.emit(d),
                              "primary", "Turnier-Assistent mit diesem Datum öffnen"))
         self._content_lay.addWidget(bar)
-        if not t_list:
+        events = self._events.get(d, [])
+        if not t_list and not events:
             from bowtally.ui.components.empty_state import EmptyState
             self._content_lay.addWidget(
                 EmptyState("calendar", "Kein Turnier", "Kein Turnier an diesem Tag."))
         else:
             for t in t_list:
                 self._content_lay.addWidget(self._day_card(t))
+            for ev in events:
+                card = QFrame(objectName="dayCell")
+                lay = QVBoxLayout(card)
+                lay.setContentsMargins(12, 8, 12, 8)
+                lay.addWidget(QLabel(ev.title))
+                lay.addWidget(QLabel(" · ".join(filter(None, [
+                    "Importierter Termin", ev.location,
+                    f"bis {ev.end_date:%d.%m.%Y}" if ev.end_date else ""])), objectName="pageSubtitle"))
+                self._content_lay.addWidget(card)
         self._content_lay.addStretch()
 
     def _month_panel(self, year: int, month: int) -> QWidget:
@@ -604,7 +701,7 @@ class CalendarView(QWidget):
             row = slot // 7 + 1       # unique row per week
             col = slot % 7            # column = weekday
             d = date(year, month, day)
-            cell = _DayCell(d, self._by_date.get(d, []))
+            cell = self._cell(d)
             self._connect_cell(cell)
             grid.addWidget(cell, row, col)
         for c in range(7):
@@ -636,6 +733,7 @@ class CalendarView(QWidget):
     def _connect_cell(self, cell: _DayCell):
         cell.tournamentClicked.connect(self._on_badge_click)
         cell.newRequested.connect(self.newTournament)
+        cell.eventDeleted.connect(self.refresh)
         cell.badgeHovered.connect(self._on_badge_hover)
         cell.badgeUnhovered.connect(self._on_badge_unhover)
 
@@ -660,7 +758,23 @@ class CalendarView(QWidget):
         self._hover_timer.stop()
         self.openTournament.emit(tid)
 
-    # ── ICS export ──────────────────────────────────────────────────────────
+    # ── ICS import / export ─────────────────────────────────────────────────
+
+    def _import_ics(self):
+        from PySide6.QtWidgets import QFileDialog
+        from bowtally.ui.components.toast import Toast
+        path, _ = QFileDialog.getOpenFileName(self, "Kalender-Datei importieren", "",
+                                              "Kalender (*.ics);;Alle Dateien (*)")
+        if not path:
+            return
+        try:
+            result = cal.import_ics(path)
+        except Exception as exc:
+            show_error(self, exc, "Import fehlgeschlagen")
+            return
+        Toast.show(self, f"{result['created']} Termine neu, {result['updated']} aktualisiert",
+                   Toast.SUCCESS)
+        self.refresh()
 
     def _export_ics(self):
         from bowtally import config

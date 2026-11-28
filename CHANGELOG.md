@@ -21,6 +21,19 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
   des Dashboards. Gespeichert wird einfaches Markdown (`**fett**`, `*kursiv*`,
   `~~durchgestrichen~~`, `- `/`1. ` am Zeilenanfang); bestehende Texte bleiben unverändert.
   Platzhalter wie `{name}` werden stets als Text eingesetzt.
+- **📅 Kalender: ICS-Import, Feiertage, Wochenenden** — *ICS importieren* übernimmt Termine aus
+  einer Kalenderdatei (mehrtägige Termine an jedem Tag, erneuter Import aktualisiert statt zu
+  verdoppeln, Löschen per Rechtsklick auf den Tag). Wochenenden sind grau, Feiertage mit Namen
+  farbig abgesetzt – bundesweite Feiertage immer, die des Bundeslands nach der neuen Einstellung
+  *Feiertage (Bundesland)* unter System → Allgemein, berechnet bis einschließlich 2035.
+  Importierte Termine sind im Backup enthalten. Neues Datenbankschema 0044.
+- **🔗 Links und Bilder in formatierten Texten** — Die Formatierungsleiste hat zwei neue
+  Schaltflächen: *Link* (Strg+K) verlinkt den markierten Text, *Bild* fügt eine Bilddatei ein;
+  Screenshots aus der Zwischenablage landen mit Strg+V direkt im Text. Bilder liegen als Kopie
+  im Datenordner (`text_images`) und sind im Backup enthalten. Links und Bilder erscheinen im
+  Ausschreibungs- und Regel-PDF (Bild als eigener Block, Link klickbar), in der HTML-E-Mail
+  (Bild eingebettet) und auf dem Dashboard; WhatsApp und Exporte zeigen Links als
+  „Text (Adresse)“ und lassen Bilder weg. Strg+Klick öffnet einen Link im Feld.
 
 ### Geändert
 
@@ -35,6 +48,20 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 - **📦 Inventar** — „Reparaturkosten“ heißen jetzt „Instandhaltungskosten“.
 - **⚙️ Einstellungen** — Unter Turnierverwaltung → Allgemein ist der Kasten „Inventarkategorien“
   so groß wie „Druckfarben“.
+- **📏 Regelwerk-Dialog** — Zwei Tabs: *Allgemein* (Bezeichnung bis Zonen) und
+  *Optionen* (Nachschuss, Zusatzwertungen, Gleichstand, Stechen); kleinere Standardgröße,
+  Beschreibung sechs Zeilen hoch.
+- **✍️ Formatierungsleiste** — sitzt jetzt bündig im Textfeld (Trennlinie zum Text, gerahmte
+  Schaltflächen mit Hover, Symbole für Aufzählung, Nummerierung, Link und Bild); der Link-Dialog
+  ist deutsch beschriftet und breiter. Kursiv erscheint jetzt auch mit den Schriften Inter und
+  Source Sans 3 im PDF (kursive Schnitte liegen bei). Bisherige Texte mit `**`-Mustern aus Platzhaltern (maskierte IBAN) bleiben
+  unberührt, weil Platzhalterwerte erst nach der Formatierung eingesetzt werden.
+- **📊 Export** — Formatierte Texte (z. B. Turnier-Notizen) kommen in Excel als
+  Zellformatierung (fett, kursiv, durchgestrichen) an, in CSV/OpenDocument als reiner Text
+  ohne Markierungszeichen.
+- **🧙 Turnier-Assistent** — Felder, die per Haken ein- oder ausgeblendet werden
+  (Startgruppen, Einschießbereich), lassen die übrigen Felder an Ort und Stelle; der Platz bleibt
+  reserviert.
 
 ### Behoben
 

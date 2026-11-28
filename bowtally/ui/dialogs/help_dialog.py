@@ -43,7 +43,8 @@ vorhandene Felder (z. B. E-Mail, Telefon oder Geburtsdatum bei den Schützen) bl
 ein und aus. Die Reihenfolge änderst du, indem du eine Spaltenüberschrift an eine andere Stelle
 ziehst – das geht auch mit den Standardspalten. Die Suche durchsucht nur die sichtbaren Spalten.
 Die Einstellung gilt je Tabelle, bleibt auf diesem Rechner gespeichert und ist nicht Teil des
-Backups.</p>
+Backups. Text, Zahlen und Spaltenüberschriften stehen linksbündig, nur Währungsbeträge
+rechtsbündig.</p>
 <p>Hinweise und Bestätigungen (z. B. „Gespeichert“) erscheinen als kleine <b>Infofenster
 oben rechts</b> im jeweiligen Fenster und verschwinden nach einigen Sekunden von selbst; ein
 Klick schließt sie sofort. Neue Meldungen stehen oben, ältere rücken nach unten.</p>
@@ -64,22 +65,38 @@ zeigt BowTally zuerst den Leitfaden. Beim nächsten Start wird das zuletzt aktiv
 wieder geöffnet.</p>
 <h3>Statusleiste</h3>
 <p>Ganz unten stehen der Pfad der Datenbank, die Version des Datenbankschemas (z. B.
-<i>Schema 0042</i>, die volle Bezeichnung im Tooltip) und die Programmversion. Das Schema hat eine
+<i>Schema 0044</i>, die volle Bezeichnung im Tooltip) und die Programmversion. Das Schema hat eine
 eigene Nummer, weil nicht jede neue Programmversion die Datenbank ändert. Das Fragezeichen öffnet
 diese Hilfe (<code>F1</code>).</p>
 <a name="formatierung"></a><h3>Formatierte Texte</h3>
 <p>Mehrzeilige Texte, die ausgegeben werden – die Ausschreibungstexte des Turnier-Assistenten
 (Einleitung, Hinweise zum Parcours, wichtige Hinweise, Abschlusstext), die Textvorlagen,
 Turnierregeln und Teilnahmebedingungen, die E-Mail- und WhatsApp-Vorlagen sowie die
-Turnier-Notizen – haben oberhalb des Feldes eine Leiste mit <b>F</b> (fett, Strg+B),
-<i>K</i> (kursiv, Strg+I), <s>S</s> (durchgestrichen), <b>•</b> (Aufzählung) und <b>1.</b>
-(Nummerierung). Die Formatierung erscheint im PDF, in der HTML-E-Mail, in WhatsApp (dort mit
-WhatsApps eigenen Zeichen) und auf dem Dashboard. Gespeichert wird sie als einfache
+Turnier-Notizen – haben im oberen Rand des Feldes eine Leiste mit <b>F</b> (fett, Strg+B),
+<i>K</i> (kursiv, Strg+I), <s>S</s> (durchgestrichen), <b>•</b> (Aufzählung), <b>1.</b>
+(Nummerierung), <b>Link</b> und <b>Bild</b>. Die Schaltflächen zeigen den Zustand an der
+Cursorposition; mit markiertem Text wird die Markierung formatiert, ohne Markierung gilt die
+Formatierung für das, was du als Nächstes tippst.</p>
+<p><b>Links:</b> <b>Link</b> (Strg+K) fragt nach der Adresse und verlinkt den markierten Text
+(ohne Markierung wird die Adresse selbst eingefügt); eine leere Adresse entfernt den Link.
+Im Feld öffnet Strg+Klick den Link, in schreibgeschützten Feldern ein einfacher Klick.
+<b>Bilder:</b> <b>Bild</b> fügt eine Bilddatei ein (PNG, JPG, GIF, BMP); ein Screenshot in der
+Zwischenablage wird mit Strg+V direkt als Bild eingefügt. Bilder liegen als Kopie im Datenordner
+(<code>text_images</code>), sind im Backup enthalten und werden im Feld verkleinert angezeigt.
+Ein Bild am besten in eine eigene Zeile setzen – im PDF steht es dann als eigener Block in
+Textbreite (maximal 11 cm hoch), in der E-Mail eingebettet, auf dem Dashboard verkleinert.
+In WhatsApp und in Exporten entfallen Bilder, Links erscheinen dort als „Text (Adresse)“.</p>
+<p>Die Formatierung erscheint im PDF (Ausschreibung, Turnierregeln), in der HTML-E-Mail, in
+WhatsApp (dort mit WhatsApps eigenen Zeichen <code>*fett*</code>, <code>_kursiv_</code>,
+<code>~durchgestrichen~</code>) und in der Notizen-Kachel des Dashboards. In Excel-Exporten
+(<code>.xlsx</code>) werden fett, kursiv und durchgestrichen als Zellformatierung übernommen,
+CSV und OpenDocument enthalten den reinen Text. Gespeichert wird einfache
 Markdown-Auszeichnung (<code>**fett**</code>, <code>*kursiv*</code>, <code>~~durchgestrichen~~</code>,
-<code>- </code> bzw. <code>1. </code> am Zeilenanfang), vorhandene Texte bleiben dadurch unverändert
-lesbar; wo nur reiner Text möglich ist (mailto-Link, Export), fallen die Zeichen weg. Platzhalter
-wie <code>{name}</code> werden immer als Text eingesetzt. Interne Beschreibungen (Bogenklassen,
-Gebühren, Preise, Inventar, Mitglieder, Schützen) bleiben reiner Text.</p>
+<code>[Text](https://…)</code>, <code>![](bild.png)</code>, <code>- </code> bzw. <code>1. </code>
+am Zeilenanfang); vorhandene Texte bleiben dadurch unverändert lesbar, ein einzelnes
+<code>*</code> im Text (z. B. „2 * 3“) bleibt ein Stern. Platzhalter wie <code>{name}</code>
+werden immer als Text eingesetzt. Interne Beschreibungen (Bogenklassen, Gebühren, Preise,
+Inventar, Mitglieder, Schützen) bleiben reiner Text.</p>
 """),
     ("Turniere", """
 <h2>Turniere</h2>
@@ -545,6 +562,17 @@ auf einen Turniertag der Jahresansicht wechselt in die Tagesansicht.</p>
 <p><b>ICS exportieren</b> schreibt alle Turniere in eine Kalenderdatei
 (<code>.ics</code>) im Exportordner, die du in andere Kalender-Apps importieren
 kannst.</p>
+<p><b>ICS importieren</b> übernimmt Termine aus einer Kalenderdatei (z. B. Vereinskalender,
+Turniere anderer Vereine) in den Kalender. Sie erscheinen als gestrichelte Einträge neben den
+Turnieren (Tooltip mit Datum und Ort), mehrtägige Termine an jedem Tag; Serientermine werden nur
+mit ihrem ersten Termin übernommen. Ein erneuter Import derselben Datei aktualisiert die Termine
+(gleiche UID) statt sie zu verdoppeln. Rechtsklick auf den Tag → <b>Termin „…“ löschen</b>
+entfernt einen Termin. Die Termine sind im Backup enthalten.</p>
+<p><b>Wochenenden und Feiertage</b> sind in Monats-, Wochen- und Jahresansicht leicht
+abgesetzt (Wochenende grau, Feiertag mit Namen farbig hinterlegt). Die Feiertage werden bis
+einschließlich 2035 berechnet – bundesweite immer, die des Bundeslands nach der Einstellung
+<b>Feiertage (Bundesland)</b> unter Einstellungen → System → Allgemein (ohne lokale
+Sonderfälle wie das Augsburger Friedensfest).</p>
 <h3>Eingebaute Regelwerke und ihre Quellen</h3>
 <p>Die Gleichstandsregeln der Standard-Regelwerke folgen den Regelwerken der Verbände
 (Stand der Recherche: WA 2026, IBO, IFAA 2021/22, DBSV WKO 2024):</p>
@@ -691,7 +719,9 @@ und <b>Turnierregeln</b> (globale Texte).</p>
 viele Punkte je Trefferzone vergeben werden. Standard-Regelwerke
 (Chip <i>Standard</i>) sind schreibgeschützt – über <b>Kopieren</b> erstellst
 du eine anpassbare Kopie.</p>
-<p>Jedes Regelwerk hat eine <b>Disziplin</b> (3D-Parcours oder Scheibe). Unter
+<p>Der Dialog hat zwei Tabs: <b>Allgemein</b> (Bezeichnung, Beschreibung, Disziplin, Schüsse je
+Scheibe, Zonen) und <b>Optionen</b> (Nachschuss, Zusatzwertungen, Gleichstand, Stechen).
+Jedes Regelwerk hat eine <b>Disziplin</b> (3D-Parcours oder Scheibe). Unter
 <b>Zusatzwertungen und Gleichstand</b> schaltest du ein, ob <b>Kills</b> (nur 3D-Parcours) und
 <b>X-Treffer</b> (nur Scheibe) gezählt werden und ob bei gleicher Punktzahl die höhere Anzahl
 gewinnt. Gezählt werden Zonen mit dem passenden <b>Typ</b> in der Zonenliste.</p>
@@ -775,7 +805,9 @@ Turnierverwaltung → Allgemein ein (<b>Druckfarben</b>).</p>
 wie viele Punkte je Trefferzone vergeben werden. Standard-Regelwerke
 (Chip <i>Standard</i>) sind schreibgeschützt – über <b>Kopieren</b> erstellst
 du eine anpassbare Kopie.</p>
-<p>Jedes Regelwerk hat eine <b>Disziplin</b> (3D-Parcours oder Scheibe). Unter
+<p>Der Dialog hat zwei Tabs: <b>Allgemein</b> (Bezeichnung, Beschreibung, Disziplin, Schüsse je
+Scheibe, Zonen) und <b>Optionen</b> (Nachschuss, Zusatzwertungen, Gleichstand, Stechen).
+Jedes Regelwerk hat eine <b>Disziplin</b> (3D-Parcours oder Scheibe). Unter
 <b>Zusatzwertungen und Gleichstand</b> schaltest du ein, ob <b>Kills</b> (nur 3D-Parcours) und
 <b>X-Treffer</b> (nur Scheibe) gezählt werden und ob bei gleicher Punktzahl die höhere Anzahl
 gewinnt. Gezählt werden Zonen mit dem passenden <b>Typ</b> in der Zonenliste.</p>
@@ -958,9 +990,11 @@ jeder Wiederherstellung benötigt und lässt sich nicht wiederherstellen – bew
 Im Backup sind alle Daten enthalten, auch alle Einstellungen (inklusive Logging-Modus,
 E-Mail- und WhatsApp-Vorlagen sowie <i>Teilnehmer pro Gruppe</i>), das
 Logbuch, Inventar (Kategorien, Artikel, Instandhaltungen,
-Parcours-Material), die Bankdaten sowie die Dokumente von Mitgliedern, Schützen und Inventar
-(Ordner <code>member_files</code>, <code>archer_files</code>, <code>inventory_files</code>); sie werden bei
-der Wiederherstellung zurückgespielt. Fehlen in einem älteren Backup neuere
+Parcours-Material), die Bankdaten, die Ausschreibungslinks, die importierten Kalendertermine,
+die Dokumente von Mitgliedern, Schützen und Inventar
+(Ordner <code>member_files</code>, <code>archer_files</code>, <code>inventory_files</code>) sowie die
+Bilder aus formatierten Texten (Ordner <code>text_images</code>); sie werden bei
+der Wiederherstellung zurückgespielt – der Backup-Stand ersetzt dabei die vorhandenen Ordner. Fehlen in einem älteren Backup neuere
 Einstellungen, erhalten sie ihre Standardwerte. Das automatische Backup beim
 Beenden nutzt den eingestellten Speicherort. Jedes Backup erscheint im Logbuch.</p>
 <h3>Wiederherstellung</h3>
@@ -1102,6 +1136,9 @@ außer <code>{logo}</code>; in der Helfer-Vorlage zusätzlich <code>{aufgabe}</c
   <tr><td><code>Esc</code></td><td>Seitenpanel schließen / Suche leeren / Eingabe verwerfen</td></tr>
   <tr><td><code>F5</code></td><td>Ansicht neu laden</td></tr>
   <tr><td><code>F1</code></td><td>Diese Hilfe</td></tr>
+  <tr><td><code>Strg+B / Strg+I</code></td><td>Formatierte Textfelder: fett / kursiv</td></tr>
+  <tr><td><code>Strg+K</code></td><td>Formatierte Textfelder: Link einfügen (Strg+Klick öffnet ihn)</td></tr>
+  <tr><td><code>Strg+V</code></td><td>Formatierte Textfelder: Screenshot aus der Zwischenablage als Bild einfügen</td></tr>
   <tr><td><code>Enter</code></td><td>Ausgewählten Eintrag öffnen / Seitenpanel speichern / Einchecken</td></tr>
   <tr><td><code>Tab / Umschalt+Tab</code></td><td>Ergebniseingabe: nächste / vorherige Scheibe</td></tr>
   <tr><td><code>Enter / ↓ / ↑</code></td><td>Ergebniseingabe: nächster / vorheriger Teilnehmer</td></tr>

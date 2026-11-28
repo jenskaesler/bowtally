@@ -145,3 +145,50 @@ def test_tables_align_only_currency_right(db):
     right = [bool(table.table.item(0, c).textAlignment() & Qt.AlignmentFlag.AlignRight)
              for c in range(3)]
     assert right == [False, False, True]
+
+
+def test_german_holidays_by_state_until_2035():
+    from bowtally.services import calendar_service as cal
+    assert cal.easter(2026) == date(2026, 4, 5) and cal.easter(2035) == date(2035, 3, 25)
+    bavaria = cal.holidays(2026, "BY")
+    assert bavaria[date(2026, 6, 4)] == "Fronleichnam" and bavaria[date(2026, 1, 6)] == "Heilige Drei Könige"
+    assert date(2026, 10, 31) not in bavaria and len(cal.holidays(2026, "")) == 9
+    assert cal.holidays(2026, "SN")[date(2026, 11, 18)] == "Buß- und Bettag"
+    assert cal.holidays(2035, "TH")[date(2035, 9, 20)] == "Weltkindertag" and cal.holidays(2036, "BY") == {}
+
+
+def test_ics_import_creates_updates_and_spans_days(db, tmp_path):
+    from bowtally.services import calendar_service as cal
+    ics = tmp_path / "t.ics"
+    ics.write_text("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a1\r\nDTSTART;VALUE=DATE:20260704\r\n"
+                   "DTEND;VALUE=DATE:20260706\r\nSUMMARY:Vereins\,fest\r\n LANG\r\nLOCATION:Halle\r\n"
+                   "END:VEVENT\r\nBEGIN:VEVENT\r\nUID:b\r\nDTSTART:20260801T100000Z\r\n"
+                   "DTEND:20260801T120000Z\r\nSUMMARY:Training\r\nEND:VEVENT\r\nEND:VCALENDAR",
+                   encoding="utf-8", newline="")
+    assert cal.import_ics(ics) == {"created": 2, "updated": 0}
+    assert cal.import_ics(ics) == {"created": 0, "updated": 2}          # same UIDs: no duplicates
+    events = cal.list_events()
+    assert [(e.title, e.date, e.end_date, e.location) for e in events] == [
+        ("Vereins,festLANG", date(2026, 7, 4), date(2026, 7, 5), "Halle"),
+        ("Training", date(2026, 8, 1), None, None)]
+    by_date = cal.events_by_date(events)
+    assert set(by_date) == {date(2026, 7, 4), date(2026, 7, 5), date(2026, 8, 1)}
+    cal.delete_event(events[0].id)
+    assert len(cal.list_events()) == 1
+    (tmp_path / "x.ics").write_text("nichts", encoding="utf-8")
+    with pytest.raises(Exception):
+        cal.import_ics(tmp_path / "x.ics")
+
+
+def test_calendar_marks_weekends_holidays_and_events(db, monkeypatch):
+    from bowtally.services import calendar_service as cal, settings_service as ss
+    from bowtally.ui.views import calendar_view as cv
+    ss.set_value("calendar_state", "BY")
+    view = cv.CalendarView()
+    view._anchor, view._mode = date(2026, 12, 1), "month"
+    view.refresh()
+    cells = {c._date: c for c in view.findChildren(cv._DayCell)}
+    assert cells[date(2026, 12, 25)].property("offday") == "holiday"
+    assert cells[date(2026, 12, 5)].property("offday") == "weekend"
+    assert cells[date(2026, 12, 7)].property("offday") is None
+    assert "1. Weihnachtstag" in cells[date(2026, 12, 25)].toolTip()

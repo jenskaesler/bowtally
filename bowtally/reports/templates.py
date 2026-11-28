@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Layout constants and font resolution for the reportlab result list."""
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -16,10 +17,37 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as rl_canvas
 
 from bowtally import config
+from bowtally.services import markup
 
 PAGE_SIZES = {"A4": A4, "A5": A5, "A3": A3, "LETTER": LETTER}
 
 MARGIN_LEFT = 15 * mm
+_IMAGE_LINE = re.compile(r"^\s*!\[[^\]]*\]\(([^)\s]+)\)\s*$")
+
+
+def md_flowables(text: str | None, style, max_width: float = 150 * mm) -> list:
+    """Paragraphs with the inline markup of a text field; a line holding only a picture
+    becomes an Image flowable of its own (inline pictures would overlap the next lines)."""
+    from reportlab.platypus import Image, Paragraph
+    out, buf = [], []
+
+    def flush():
+        if buf:
+            out.append(Paragraph(markup.to_reportlab("\n".join(buf)), style))
+            buf.clear()
+    for line in (text or "").replace("\r\n", "\n").split("\n"):
+        m = _IMAGE_LINE.match(line)
+        size = markup.image_size(m.group(1), max_width) if m else None
+        if size is None:
+            buf.append(line)
+            continue
+        flush()
+        scale = min(1.0, 110 * mm / size[1])
+        picture = Image(str(markup.image_path(m.group(1))), size[0] * scale, size[1] * scale)
+        picture.hAlign = "LEFT"
+        out.append(picture)
+    flush()
+    return out
 MARGIN_RIGHT = 15 * mm
 MARGIN_TOP = 18 * mm
 MARGIN_BOTTOM = 18 * mm
@@ -78,7 +106,7 @@ def _candidates(family: str) -> list[tuple[str, str]]:
 
 def _bundled(family: str) -> tuple[Path, Path] | None:
     files = config.BUNDLED_FONTS.get(family)
-    return tuple(config.FONTS_DIR / name for name in files) if files else None
+    return tuple(config.FONTS_DIR / name for name in files[:2]) if files else None
 
 
 def register_fonts(families: list[str]) -> tuple[str, str]:

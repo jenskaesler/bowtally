@@ -25,10 +25,11 @@ def app():
     return QApplication.instance() or QApplication([])
 
 
-def test_three_families_with_regular_bold_and_license_are_shipped():
+def test_three_families_with_regular_bold_italic_and_license_are_shipped():
     assert FAMILIES == ["Open Sans", "Inter", "Source Sans 3"]
-    for regular, bold in config.BUNDLED_FONTS.values():
-        for name in (regular, bold):
+    for files in config.BUNDLED_FONTS.values():
+        assert len(files) == 4                     # regular, bold, italic, bold italic
+        for name in files:
             assert (config.FONTS_DIR / name).stat().st_size > 50_000
     assert sorted(p.name for p in (config.FONTS_DIR / "licenses").glob("OFL-*.txt")) == \
         ["OFL-Inter.txt", "OFL-OpenSans.txt", "OFL-SourceSans3.txt"]

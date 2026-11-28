@@ -51,11 +51,18 @@ COMBO_LABELS = {
     "waitlist_mode": {"block": "Gesperrt (kein Nachrücken)", "auto": "Automatisch (Warteliste)"},
     ss.KEY_WHATSAPP_TARGET: {"app": "WhatsApp-App (wa.me)", "web": "WhatsApp Web im Browser"},
     ss.KEY_LOG_LEVEL: {"info": "Info", "warning": "Warnung", "debug": "Debug"},
+    "calendar_state": {"": "Nur bundesweite Feiertage", "BW": "Baden-Württemberg", "BY": "Bayern",
+                       "BE": "Berlin", "BB": "Brandenburg", "HB": "Bremen", "HH": "Hamburg",
+                       "HE": "Hessen", "MV": "Mecklenburg-Vorpommern", "NI": "Niedersachsen",
+                       "NW": "Nordrhein-Westfalen", "RP": "Rheinland-Pfalz", "SL": "Saarland",
+                       "SN": "Sachsen", "ST": "Sachsen-Anhalt", "SH": "Schleswig-Holstein",
+                       "TH": "Thüringen"},
 }
 LABEL_OVERRIDES = {
     ss.KEY_PRINT_SHOW_LOGO: "Vereinslogo einfügen",
     ss.KEY_PRINT_SHOW_SCORES_PER_TARGET: "Einzelwertung einfügen",
     ss.KEY_UI_LANGUAGE: "Sprache",
+    "calendar_state": "Feiertage (Bundesland)",
     ss.KEY_FONT_FAMILY: "Schriftart",
     ss.KEY_RESULT_AUTO_RANK: "automatisch neu berechnen",
     ss.KEY_PRINT_PAPER_SIZE: "Papiergröße",

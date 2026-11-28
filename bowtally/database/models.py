@@ -603,6 +603,20 @@ class CourseItem(Base):
     inventory_item: Mapped["InventoryItem | None"] = relationship()
 
 
+class CalendarEvent(Base):
+    """Date from an imported ICS file (club meetings, other tournaments); shown in the calendar
+    next to the tournaments. `end_date` is the last day of a multi-day event."""
+    __tablename__ = "calendar_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    uid: Mapped[str | None] = mapped_column(Text)        # UID of the ICS event: re-import updates
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped["date | None"] = mapped_column(Date)
+    location: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=_now)
+
+
 class AnnouncementLink(Base):
     """Link to an announcement already published elsewhere (website, Facebook, ...), shown with a
     QR code on the tournament dashboard. Pure promotion aid: no link to the PDF or the phases."""

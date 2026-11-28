@@ -15,10 +15,12 @@ from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import (ROW_HEIGHT, Cell, ReorderTable, optional,
                                                optional_columns, optional_values)
 from bowtally.ui.components.empty_state import EmptyState
+from bowtally.ui.components.form_field import Form
 from bowtally.ui.components.help_link import help_link
 from bowtally.ui.components.markdown_edit import MarkdownEdit
 from bowtally.ui.components.page_header import PageHeader
 from bowtally.ui.components.toast import Toast
+from bowtally.ui.constants import SETTINGS_COMBO_W, SETTINGS_LABEL_W
 from bowtally.ui.context import context
 from bowtally.reports.rules_pdf import build_rules_pdf
 from bowtally.ui.dialogs.export_helper import export_button, open_path
@@ -161,7 +163,8 @@ def _zones_validator(zones) -> str | None:
 
 
 class ScoringRuleDialog(RecordDialog):
-    _default_size = (956, 756)
+    _default_size = (860, 620)
+    _size_name = "ScoringRuleDialog_v2"     # smaller default since the two tabs
 
     def __init__(self, record=None, parent=None):
         self._record = record
@@ -169,14 +172,16 @@ class ScoringRuleDialog(RecordDialog):
         super().__init__(
             "Neues Regelwerk" if record is None else "Regelwerk bearbeiten",
             read_only=ro, read_only_hint=READ_ONLY_HINT if ro else "", parent=parent)
+        if ro:
+            self.options.set_read_only(True)
         if record is None:
-            self.form.set_values({"max_shots_per_target": 1, "discipline": "3d",
-                                  "ring_values": [{"zone": "Miss", "points": 0}],
-                                  "top_hits": True})
+            self._set_values({"max_shots_per_target": 1, "discipline": "3d",
+                              "ring_values": [{"zone": "Miss", "points": 0}],
+                              "top_hits": True})
         else:
             discipline = sc.rule_discipline(record)
             specials = {sp["key"]: sp for sp in (record.tracked_specials or [])}
-            values = {k: getattr(record, k) for k in self.form.fields if hasattr(record, k)}
+            values = {k: getattr(record, k) for k in self._fields() if hasattr(record, k)}
             values["discipline"] = discipline
             for key in sc.COUNTER_KEYS:
                 applies = sc.COUNTER_DISCIPLINE[key] == discipline
@@ -186,17 +191,17 @@ class ScoringRuleDialog(RecordDialog):
             values["top_hits"] = tiebreak == "most_top_scores"
             values["top_first"] = bool((record.rules_json or {}).get("top_hits_first"))
             values["shoot_off"] = bool((record.rules_json or {}).get("shoot_off"))
-            self.form.set_values(values)
+            self._set_values(values)
         self._apply_discipline()
-        self.form.fields["top_first"].widget.setEnabled(
-            self.form.fields["top_hits"].widget.isChecked() and not ro)
-        self._baseline = self.form.snapshot()
+        self._fields()["top_first"].widget.setEnabled(
+            self._fields()["top_hits"].widget.isChecked() and not ro)
+        self._baseline = self._snapshot()
         self.saved_id: int | None = None
         self.saved_name: str = ""
 
     def _setup_form(self):
         desc = QPlainTextEdit()
-        desc.setMinimumHeight(56)
+        desc.setFixedHeight(desc.fontMetrics().lineSpacing() * 6 + 16)     # six lines
         shots = QSpinBox()
         shots.setRange(1, MAX_SHOTS)
         ze = ZoneEditor()
@@ -207,15 +212,40 @@ class ScoringRuleDialog(RecordDialog):
             discipline.addItem(label, key)
         self.form.add("discipline", "Disziplin", discipline)
         self.form.add("max_shots_per_target", "Max. Schüsse je Scheibe", shots)
-        self.form.add("allow_retry_shot", "Nachschuss", QCheckBox("Nachschuss erlaubt"))
         self.form.add("ring_values", "Zonen", ze, required=True,
                       validator=_zones_validator,
                       required_message="Mindestens eine Zone ist erforderlich")
+        # second tab: all switches; they need no validation, so they live in their own form
+        self.options = Form(label_width=SETTINGS_LABEL_W, combo_width=SETTINGS_COMBO_W)
         self._add_counter_switches()
+        self._tabs = QTabWidget()
+        self._body_layout.removeWidget(self.form)
+        self._tabs.addTab(self.form, "Allgemein")
+        self._tabs.addTab(self.options, "Optionen")
+        self._body_layout.addWidget(self._tabs)
+
+    def _fields(self) -> dict:
+        return {**self.form.fields, **self.options.fields}
+
+    def _set_values(self, values: dict) -> None:
+        self.form.set_values({k: v for k, v in values.items() if k in self.form.fields})
+        self.options.set_values({k: v for k, v in values.items() if k in self.options.fields})
+
+    def _snapshot(self) -> tuple:
+        return self.form.snapshot() + self.options.snapshot()
+
+    def _is_dirty(self) -> bool:
+        return not self._read_only and self._snapshot() != self._baseline
+
+    def _on_save(self):
+        self._tabs.setCurrentIndex(0)      # the validated fields live on the first tab
+        super()._on_save()
 
     def _add_counter_switches(self):
         """Kill / X: switch counting on, and whether the higher count wins a points tie."""
-        f = self.form
+        f = self.options
+        f.add_widget(QLabel("Schießen", objectName="sectionTitle"))
+        f.add("allow_retry_shot", "Nachschuss", QCheckBox("Nachschuss erlaubt"))
         f.add_widget(QLabel("Zusatzwertungen und Gleichstand", objectName="sectionTitle"))
         for key, name in (("kill", "Kills"), ("x", "X-Treffer")):
             count = QCheckBox(f"{name} zählen")
@@ -224,7 +254,8 @@ class ScoringRuleDialog(RecordDialog):
             count.toggled.connect(lambda on, t=tie: t.setEnabled(on and not self._read_only))
             f.add(f"count_{key}", name, count)
             f.add(f"tie_{key}", "", tie)
-        f.fields["discipline"].widget.currentIndexChanged.connect(lambda _i: self._apply_discipline())
+        self.form.fields["discipline"].widget.currentIndexChanged.connect(
+            lambda _i: self._apply_discipline())
         top_hits = QCheckBox("Bei Gleichstand gewinnt, wer mehr Treffer in der höchsten Wertung hat")
         top_first = QCheckBox("Diese Treffer vor Kills und X-Treffern prüfen")
         top_hits.toggled.connect(lambda on: top_first.setEnabled(on and not self._read_only))
@@ -237,7 +268,7 @@ class ScoringRuleDialog(RecordDialog):
 
     def _apply_discipline(self):
         """Kill is only available for 3D, X only for Scheibe; the other one is switched off."""
-        fields = self.form.fields
+        fields = self._fields()
         discipline = fields["discipline"].value()
         for key in sc.COUNTER_KEYS:
             count, tie = fields[f"count_{key}"].widget, fields[f"tie_{key}"].widget
@@ -249,7 +280,7 @@ class ScoringRuleDialog(RecordDialog):
             tie.setEnabled(applies and count.isChecked())
 
     def _do_save(self) -> bool:
-        data = self.form.values()
+        data = {**self.form.values(), **self.options.values()}
         discipline = data.pop("discipline")
         flags = {k: data.pop(k) for k in list(data)
                  if k.startswith(("count_", "tie_", "top_", "shoot_"))}

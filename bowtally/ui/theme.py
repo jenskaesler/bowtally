@@ -364,11 +364,12 @@ QWidget#drawerFooter {{ border-top: 1px solid {t['border']}; background: {t['sur
 QToolButton#iconButton {{ border: none; border-radius: 6px; padding: 4px; background: transparent; }}
 QToolButton#iconButton:hover {{ background: {t['hover']}; }}
 /* formatting bar of MarkdownEdit: own strip above the text, buttons with a visible frame */
+QTextEdit#markdownEdit {{ padding: 0; }}
 QWidget#mdToolbar {{ background: {t['bg']}; border-bottom: 1px solid {t['border']};
     border-top-left-radius: 7px; border-top-right-radius: 7px; }}
 QToolButton#mdButton {{ border: 1px solid {t['border']}; border-radius: 4px; padding: 0;
     background: {t['surface']}; color: {t['text']}; }}
-QToolButton#mdButton:hover {{ background: {t['hover']}; border-color: {t['disabled']}; }}
+QToolButton#mdButton:hover {{ background: {t['primary_soft']}; border-color: {t['primary']}; }}
 QToolButton#mdButton:checked {{ background: {t['primary_soft']}; border-color: {t['primary']};
     color: {t['primary']}; }}
 
@@ -420,6 +421,9 @@ QLabel#statusChip[kind="danger"] {{
 QFrame#dayCell {{
     background: {t['surface']}; border: 1px solid {t['border']}; border-radius: 6px;
 }}
+QFrame#dayCell[offday="weekend"] {{ background: {t['bg']}; }}
+QFrame#dayCell[offday="holiday"] {{ background: {t['warning_soft']}; }}
+QLabel#holidayName {{ color: {t['text2']}; font-size: 8pt; }}
 QLabel#dayNumber {{ font-weight: 600; }}
 QLabel#dayNumber[today="true"] {{
     background: {t['primary']}; color: {t['on_primary']};
@@ -617,6 +621,11 @@ ICONS = {
             '<circle cx="4" cy="6" r="1.2" fill="{c}"/>'
             '<circle cx="4" cy="12" r="1.2" fill="{c}"/>'
             '<circle cx="4" cy="18" r="1.2" fill="{c}"/>',
+    "list-ol": '<path d="M10 6h11M10 12h11M10 18h11"/>'
+               '<path d="M3.5 4.5 5 3.5v5M3 10.5c0-1 2.5-1.2 2.5 0 0 1-2.5 2-2.5 3h3'
+               'M3 15.5h2.5l-1.5 2 1.5 0a1.3 1.3 0 1 1 -2.5 2.5"/>',
+    "image": '<rect x="3" y="4" width="18" height="16" rx="2"/>'
+             '<circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 16-5-5-9 9"/>',
 }
 
 

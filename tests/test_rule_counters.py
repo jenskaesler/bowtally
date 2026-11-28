@@ -87,7 +87,7 @@ def _dialog(record=None):
 
 
 def test_rule_dialog_has_switches_instead_of_json(app):
-    fields = _dialog().form.fields
+    fields = _dialog()._fields()
     assert "rules_json" not in fields
     assert {"discipline", "count_kill", "tie_kill", "count_x", "tie_x", "top_hits"} <= set(fields)
 
@@ -96,10 +96,10 @@ def test_rule_dialog_switches_are_saved_as_specials_and_tie_break(app):
     rule = _rule(tracked_specials=[{"key": "miss", "label": "M", "track": True, "tiebreak": False}],
                  rules_json={"tiebreak": "most_top_scores", "keep": 1, "discipline": "3d"})
     dialog = _dialog(rule)
-    assert dialog.form.fields["tie_kill"].widget.isEnabled() is False     # counting is off
-    dialog.form.fields["count_kill"].set_value(True)
-    dialog.form.fields["tie_kill"].set_value(True)
-    dialog.form.fields["top_hits"].set_value(False)
+    assert dialog._fields()["tie_kill"].widget.isEnabled() is False     # counting is off
+    dialog._fields()["count_kill"].set_value(True)
+    dialog._fields()["tie_kill"].set_value(True)
+    dialog._fields()["top_hits"].set_value(False)
     assert dialog._do_save() and app.errors == []
     saved = sc.get_rule(rule.id)
     assert [(sp["key"], sp["tiebreak"]) for sp in saved.tracked_specials] == \
@@ -108,9 +108,9 @@ def test_rule_dialog_switches_are_saved_as_specials_and_tie_break(app):
                                 "top_hits_first": False, "shoot_off": False}
 
     dialog = _dialog(saved)
-    assert dialog.form.fields["count_kill"].widget.isChecked()
-    assert dialog.form.fields["tie_kill"].widget.isEnabled()
-    dialog.form.fields["count_kill"].set_value(False)
+    assert dialog._fields()["count_kill"].widget.isChecked()
+    assert dialog._fields()["tie_kill"].widget.isEnabled()
+    dialog._fields()["count_kill"].set_value(False)
     assert dialog._do_save()
     assert sc.counter_specials(sc.get_rule(rule.id)) == []
 
@@ -118,7 +118,7 @@ def test_rule_dialog_switches_are_saved_as_specials_and_tie_break(app):
 def test_builtin_rule_shows_its_switches_but_stays_read_only(app):
     hunter = next(r for r in sc.list_rules() if r.name == "DBSV 3D-Waldrunde")
     dialog = _dialog(hunter)
-    fields = dialog.form.fields
+    fields = dialog._fields()
     assert fields["count_kill"].widget.isChecked() and not fields["tie_kill"].widget.isChecked()
     assert not fields["count_kill"].widget.isEnabled() and not fields["tie_kill"].widget.isEnabled()
 
@@ -126,7 +126,7 @@ def test_builtin_rule_shows_its_switches_but_stays_read_only(app):
 def test_discipline_decides_which_counter_can_be_switched_on(app):
     rule = _rule(name="Mein Parcours 3D")                       # discipline inferred: 3D
     dialog = _dialog(rule)
-    f = dialog.form.fields
+    f = dialog._fields()
     assert f["count_kill"].widget.isEnabled() and not f["count_x"].widget.isEnabled()
     f["count_kill"].set_value(True)
     f["discipline"].set_value("target")
@@ -192,7 +192,7 @@ def test_no_shoot_off_hint_when_kills_decide():
 def test_rule_dialog_saves_top_hits_first_and_shoot_off(app):
     rule = _rule(name="Parcours 3D", rules_json={"discipline": "3d"})
     dialog = _dialog(rule)
-    f = dialog.form.fields
+    f = dialog._fields()
     assert f["top_first"].widget.isEnabled()                    # top hits are on by default
     f["top_hits"].set_value(False)
     assert not f["top_first"].widget.isEnabled()

@@ -6,15 +6,41 @@ import re
 from datetime import date
 from pathlib import Path
 
+from bowtally.services import markup
+
 FILE_FILTER = "Excel (*.xlsx);;OpenDocument (*.ods);;CSV (*.csv)"
 
 Sheet = tuple[str, list[str], list[list]]   # (name, headers, rows)
+_MARKERS = re.compile(r"\*\*|\*|~~|^- |^\d+\. ", re.M)   # text that carries markup
 
 
 def _cell(value):
+    """Text without the markup markers: CSV and ODS cells carry plain text."""
     if isinstance(value, date):
         return value.strftime("%d.%m.%Y")
+    if isinstance(value, str) and _MARKERS.search(value):
+        return markup.to_plain(value)
     return "" if value is None else value
+
+
+def _rich_cell(value):
+    """Excel cell; formatted text (markup) becomes rich text with bold / italic / strike runs."""
+    if not (isinstance(value, str) and _MARKERS.search(value)):
+        return _cell(value)
+    from openpyxl.cell.rich_text import CellRichText, TextBlock
+    from openpyxl.cell.text import InlineFont
+    runs = []
+    for n, line in enumerate(markup.parse(value)):
+        prefix = ("\n" if n else "") + ("• " if line.kind == "ul" else "")
+        if prefix:
+            runs.append(prefix)
+        for sp in line.spans:
+            if sp.b or sp.i or sp.s:
+                runs.append(TextBlock(InlineFont(b=sp.b or None, i=sp.i or None, strike=sp.s or None),
+                                      sp.text))
+            else:
+                runs.append(sp.text)
+    return CellRichText(*runs)
 
 
 def _sheet_title(name: str) -> str:
@@ -46,7 +72,7 @@ def _write_xlsx(path: Path, sheets: list[Sheet]) -> list[Path]:
         for c in ws[1]:
             c.font = Font(bold=True)
         for r in rows:
-            ws.append([_cell(v) for v in r])
+            ws.append([_rich_cell(v) for v in r])
         for col in ws.columns:
             width = max((len(str(c.value)) for c in col if c.value is not None), default=8)
             ws.column_dimensions[col[0].column_letter].width = min(width + 2, 50)

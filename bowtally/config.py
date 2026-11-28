@@ -44,10 +44,12 @@ ASSETS_DIR = _BASE / "assets"
 ICON_PATH = ASSETS_DIR / "icon.ico"
 FONTS_DIR = ASSETS_DIR / "fonts"
 # Fonts shipped with the app (SIL OFL, licenses in assets/fonts/licenses): family -> (regular, bold)
-BUNDLED_FONTS = {
-    "Open Sans": ("OpenSans-Regular.ttf", "OpenSans-Bold.ttf"),
-    "Inter": ("Inter-Regular.ttf", "Inter-Bold.ttf"),
-    "Source Sans 3": ("SourceSans3-Regular.ttf", "SourceSans3-Bold.ttf"),
+BUNDLED_FONTS = {       # regular, bold (+ italic faces for the formatted text fields and PDFs)
+    "Open Sans": ("OpenSans-Regular.ttf", "OpenSans-Bold.ttf", "OpenSans-Italic.ttf",
+                  "OpenSans-BoldItalic.ttf"),
+    "Inter": ("Inter-Regular.ttf", "Inter-Bold.ttf", "Inter-Italic.ttf", "Inter-BoldItalic.ttf"),
+    "Source Sans 3": ("SourceSans3-Regular.ttf", "SourceSans3-Bold.ttf", "SourceSans3-Italic.ttf",
+                      "SourceSans3-BoldItalic.ttf"),
 }
 
 

@@ -57,7 +57,7 @@ def test_rule_dialog_points_to_the_help_in_the_checkbox_column(app, db):
     dialog = ScoringRuleDialog()
     assert not any("Kills zählen nur bei" in lbl.text() for lbl in dialog.findChildren(QLabel))
     (link,) = _links(dialog)
-    assert dialog.form._lay.getWidgetPosition(link)[1] == QFormLayout.ItemRole.FieldRole
+    assert dialog.options._lay.getWidgetPosition(link)[1] == QFormLayout.ItemRole.FieldRole
 
 
 def test_every_help_link_of_the_settings_points_to_an_existing_anchor(app, db, monkeypatch):

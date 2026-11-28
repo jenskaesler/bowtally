@@ -81,7 +81,7 @@ def _html_body(template: str, ctx: dict, font: str) -> str:
     The markup applies to the template only; placeholder values are inserted as text."""
     values = _SafeDict({k: html.escape(str(v)).replace("\n", "<br>") for k, v in ctx.items()})
     # non-ASCII as &#…; entities: Outlook shows umlauts right whatever charset it assumes
-    inner = markup.to_html(template).format_map(values).encode(
+    inner = markup.to_html(template, embed_images=True).format_map(values).encode(
         "ascii", "xmlcharrefreplace").decode("ascii")
     family = f"font-family:'{font}','Segoe UI',Arial,sans-serif;" if font else ""
     return f'<div style="{family}font-size:{MAIL_FONT_SIZE_PT}pt">{inner}</div>'

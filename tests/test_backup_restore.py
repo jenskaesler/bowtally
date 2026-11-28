@@ -324,3 +324,36 @@ def test_new_settings_round_trip_and_defaults_for_older_backups(tmp_path, monkey
         values = dict(con.execute("SELECT key, value FROM app_settings"))
     assert values[ss.KEY_PARTICIPANTS_PER_GROUP] == "8"
     assert values[ss.KEY_WHATSAPP_TPL_DOCS] == "Hi {name}"
+
+
+def test_text_images_travel_with_the_backup(tmp_path, monkeypatch):
+    pytest.importorskip("pyzipper")
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "bowtally.db")
+    monkeypatch.setattr(config, "APP_DATA_DIR", tmp_path / "appdata")
+    pictures = config.APP_DATA_DIR / "text_images"
+    pictures.mkdir(parents=True)
+    (pictures / "ab12_shot.png").write_bytes(b"PNG1")
+    zip_path, _ = _make_zip_backup(tmp_path, with_logo=False)
+    (pictures / "ab12_shot.png").unlink()
+    (pictures / "stale.png").write_bytes(b"old")           # not in the backup: goes away
+    backup_service.restore(str(zip_path), PASSWORD)
+    assert (pictures / "ab12_shot.png").read_bytes() == b"PNG1" and not (pictures / "stale.png").exists()
+
+
+def test_calendar_events_round_trip_through_the_backup(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+    db_path = tmp_path / "bowtally.db"
+    monkeypatch.setattr(config, "DB_PATH", db_path)
+    backup = {"meta": {"format_version": "4"}, "data": {"calendar_events": [
+        {"id": 2, "uid": "x@y", "title": "Vereinsfest", "date": "2026-07-04",
+         "end_date": "2026-07-05", "location": "Halle"}]}}
+
+    backup_service._restore_impl(backup)
+
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with Session(engine) as session:
+        exported = backup_service.create_backup(session, "test")
+    engine.dispose()
+    (event,) = exported["data"]["calendar_events"]
+    assert (event["title"], event["uid"], str(event["end_date"])[:10]) == ("Vereinsfest", "x@y", "2026-07-05")

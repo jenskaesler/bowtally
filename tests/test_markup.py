@@ -76,3 +76,54 @@ def test_announcement_and_rules_pdf_render_bold_text(tmp_path):
     data = generate_announcement_pdf(t.id, tmp_path / "a.pdf").read_bytes()
     assert data.startswith(b"%PDF") and b"OpenSans-Bold" in data and b"OpenSans-Italic" in data
     assert build_rules_pdf(path=tmp_path / "r.pdf").read_bytes().startswith(b"%PDF")
+
+
+def test_links_and_pictures(tmp_path, monkeypatch):
+    from bowtally import config
+    from PySide6.QtGui import QColor, QImage
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    monkeypatch.setattr(config, "APP_DATA_DIR", tmp_path)
+    from bowtally.ui.components.markdown_edit import MarkdownEdit, store_image
+    img = QImage(900, 300, QImage.Format.Format_RGB32)
+    img.fill(QColor("red"))
+    img.save(str(tmp_path / "shot.png"))
+    name = store_image(tmp_path / "shot.png")
+    src = f"Siehe [Seite](https://x.de) und **[fett](https://y)**\n![Foto]({name})\n2 * 3"
+    assert MarkdownEdit(src).toPlainText() == src                       # editor round trip
+    assert markup.to_html(src).startswith('Siehe <a href="https://x.de">Seite</a> und <b><a href="https://y">fett</a></b><br><img src="file:///')
+    assert 'width="560" height="187"' in markup.to_html(src) and "data:image/png;base64," in markup.to_html(src, embed_images=True)
+    assert '<img src="' in markup.to_reportlab(src) and 'valign="top"/>' in markup.to_reportlab(src)
+    assert markup.to_whatsapp(src) == "Siehe Seite (https://x.de) und *fett (https://y)*\nFoto\n2 * 3"
+    assert markup.to_plain("[https://z](https://z)") == "https://z"
+    assert markup.to_html("![x](fehlt.png)") == "x"                     # missing file: alt text only
+
+
+def test_pasted_screenshot_is_stored_as_picture(tmp_path, monkeypatch):
+    from bowtally import config
+    from PySide6.QtCore import QMimeData
+    from PySide6.QtGui import QColor, QImage
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    monkeypatch.setattr(config, "APP_DATA_DIR", tmp_path)
+    from bowtally.ui.components.markdown_edit import MarkdownEdit
+    img = QImage(40, 20, QImage.Format.Format_RGB32)
+    img.fill(QColor("blue"))
+    mime = QMimeData()
+    mime.setImageData(img)
+    edit = MarkdownEdit("")
+    edit.insertFromMimeData(mime)
+    text = edit.toPlainText()
+    assert text.startswith("![](") and text.endswith("_screenshot.png)")
+    assert (tmp_path / "text_images" / text[4:-1]).is_file()
+
+
+def test_exports_carry_formatting_as_rich_text_or_plain(tmp_path):
+    from openpyxl import load_workbook
+    from bowtally.io import exporter
+    sheets = [("Notizen", ["Feld", "Wert"], [["Notizen", "Hallo **Welt**\n- *eins*"], ["x", 5]])]
+    for ext in (".xlsx", ".csv", ".ods"):
+        exporter.write_sheets(tmp_path / f"t{ext}", sheets)
+    cell = load_workbook(tmp_path / "t.xlsx", rich_text=True).active["B2"].value
+    assert str(cell) == "Hallo Welt\n• eins" and cell[1].font.b and cell[3].font.i
+    assert "Hallo Welt" in (tmp_path / "t.csv").read_text(encoding="utf-8-sig") and "**" not in (tmp_path / "t.csv").read_text(encoding="utf-8-sig")

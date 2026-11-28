@@ -71,6 +71,8 @@ OPTIONS = {
     KEY_WHATSAPP_TARGET: ["app", "web"],
     KEY_LOG_LEVEL: ["info", "warning", "debug"],
     KEY_FONT_FAMILY: [*config.BUNDLED_FONTS, "Segoe UI"],
+    "calendar_state": ["", "BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL",
+                       "SN", "ST", "SH", "TH"],
 }
 LOG_LEVELS = {"info": logging.INFO, "warning": logging.WARNING, "debug": logging.DEBUG}
 THEME_MODE_LABELS = {"system": "System", "light": "Hell", "dark": "Dunkel"}

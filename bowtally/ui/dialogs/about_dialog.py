@@ -18,6 +18,8 @@ _SHORTCUTS = [
     ("Strg+S", "Speichern"),
     ("F5", "Aktualisieren"),
     ("F1", "Hilfe öffnen"),
+    ("Strg+B / Strg+I", "Textfeld: fett / kursiv"),
+    ("Strg+K", "Textfeld: Link einfügen"),
 ]
 
 
