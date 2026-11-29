@@ -6,6 +6,85 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 
 ## [Unveröffentlicht]
 
+## [2026.11.9] – 2026-11-29
+
+### Geändert
+
+- **🪪 Profilkarte in weiteren Dialogen** — Wie bei den Mitgliedern zeigen jetzt auch die Dialoge
+  für Schützen, Regelwerke, Bogenklassen und Inventar oben eine Karte mit Avatar (Initialen bzw.
+  Symbol), Titel, Untertitel und Status-Chips, die beim Tippen mitläuft. Die Karte steht fest über
+  den Tabs und scrollt nicht mit; die Standardhöhe der Dialoge wächst um ihre Höhe. Die Karte
+  der Mitglieder zeigt rechts oben die **Helferstunden** des laufenden Jahres und des Vorjahres.
+  Der Haken *Ist Helfer* heißt jetzt *Helfer*. Alle Dialoge und Ansichten mit mehreren Tabs
+  (Mitglieder, Schützen, Regelwerke, Inventar sowie die Tabs im Turnier, im Parcours, in der
+  Auswertung und bei Regelwerke/Turnierregeln) haben ein Symbol vor jedem Tab-Namen, das mit dem
+  Farbschema wechselt; die Tab-Leiste ist etwas
+  enger gesetzt, damit mehr Tabs nebeneinander passen. Behoben: Das fixbreite Feld *Beitrag*
+  stand zu weit rechts (wurde neben seinem Knopf zentriert) und steht jetzt bündig.
+- **🔒 Abhängige Felder bleiben sichtbar** — In der ganzen App werden Felder, die von einem Haken
+  abhängen, nicht mehr ein- und ausgeblendet, sondern sind schreibgeschützt, solange der Haken
+  fehlt: Datum der Einwilligung und Grund der Beitragsbefreiung (Mitglied), Einschießbereich und
+  Startgruppen (Turnier-Assistent), Betrag und Datum beim Zahlungseingang, Anmeldedaten beim
+  Netzwerk-Backup. Das Datumsfeld sperrt dabei auch seinen Kalender-Knopf; die Seite springt
+  nicht mehr.
+- **👥 Mitglieder-Dialog** — Größere Standardgröße (jeder Tab ohne Scrollen), nebeneinander
+  liegende Kästen sind gleich hoch, der Haken Beitragsbefreiung steht im normalen Abstand unter
+  dem Betrag (ein Pfeil-Knopf neben dem Betrag stellt den Gruppenbetrag wieder her, wenn er
+  abweicht), die Tabs *Dokumente* und *Notizen* sind getauscht. „Fällige Beiträge erzeugen“
+  liegt im neuen Menü (☰) oben rechts der Mitgliederliste. Der Kasten *Rollen* steht links und
+  hat neben *Helfer* den Haken *Zusatzfunktion*; *Funktionen* und *Helferhistorie* sind zu
+  einem Tab *Funktionen und Helfer* mit zwei Kästen (Funktionen oben, Helferhistorie unten)
+  zusammengelegt. Der Tab bleibt immer sichtbar, die Knöpfe der Listen sind mit dem jeweiligen
+  Haken bedienbar. Bestehende Mitglieder mit Funktionen erhalten den Haken automatisch
+  (Datenbankschema 0050).
+
+### Hinzugefügt
+
+- **👥 Mitgliederverwaltung ausgebaut** — Das Mitglied ist nicht mehr nur Helfer-Pool: neue Tabs
+  *Mitgliedschaft* (Status aktiv/passiv/ruhend/ausgetreten/verstorben, Mitgliedsart, Abteilung,
+  Verband mit Mitgliedsnummer, Doppelmitgliedschaft, Beitragsgruppe, Beitrag, Beitragsbefreiung
+  mit Grund), *Sport* (Disziplinen, Sportgerät, Wettkampfklasse, Mannschaft, Leistungsniveau,
+  Lizenz-/Passnummer, Trainer, Wettkampfberechtigung, sportlich aktiv, Kampfrichter- und
+  Schießleiter-Qualifikation) und *Funktionen* (mehrere Ämter je Mitglied mit Zuständigkeit und
+  Zeitraum). Die Bankverbindung bekommt Zahlungsart, Zahlungsintervall, letzte Beitragszahlung
+  und Zahlungsstatus; Datenschutz um *Fotoveröffentlichung erlaubt* erweitert. Der Dialog hat
+  oben eine Profilkarte mit Avatar, Name, Mitgliedsnummer · Ort und Status-Chips, die Tabs
+  tragen Symbole. Der Mitgliedsstatus steuert das Kennzeichen *Aktiv* (ausgetreten/verstorben =
+  inaktiv), bestehende Helfer-Logik bleibt unverändert. Liste mit Spalten Status und
+  Mitgliedsart (weitere einblendbar); Export nur um Status, Mitgliedsart und Abteilung erweitert,
+  Datenauskunft um alle neuen Bereiche. Bestehende Mitglieder erhalten ihren Status aus
+  Aktiv/Austrittsdatum. Der Dialog ist zweispaltig in Kästen aufgebaut (Reihenfolge Stammdaten,
+  Bankverbindung, Mitgliedschaft, Beitrag, Sport, Funktionen, …); Anschrift mit Adresszusatz,
+  Abteilung als Auswahl (Bogen, Luftgewehr, Blasrohr, Freitext), Verband und Verbandsnummer
+  kommen aus dem Vereinsprofil und sind dann schreibgeschützt, Doppelmitgliedschaft als
+  Erst-/Zweitverein.
+- **💶 Beiträge und Zahlungen** — Neuer Tab *Beitrag* im Mitglied: Beitragsgruppe aus den
+  Einstellungen (neuer Bereich Vereinsverwaltung → Beitragsgruppen mit Name und Betrag; die Wahl
+  übernimmt den Betrag), Beitragsbefreiung, Zahlungsart und -intervall sowie eine Liste der
+  Zahlungen (Datum, Betrag, Status offen/bezahlt/Rückstand, Zeitraum, Notizen). Der Zahlungsstatus
+  des Mitglieds folgt der neuesten Zahlung und steht als Chip in der Profilkarte. Bestehende
+  Beitragsgruppen-Texte werden als Gruppen angelegt, ein vorhandenes Zahlungsdatum als erste
+  Zahlung übernommen. Beitragsgruppen haben zusätzlich ein Zahlungsintervall; die Gruppenwahl
+  übernimmt Betrag und Intervall nur, solange das Mitglied keine eigenen Werte hat, ein
+  abweichender Betrag wird unter dem Feld angezeigt. Datenbankschema 0045–0049.
+- **🧾 Fällige Beiträge erzeugen** — Eintrag im Menü (☰) oben rechts der Mitgliederliste: legt für jedes aktive,
+  nicht befreite Mitglied mit Beitrag eine offene Zahlung für die aktuelle Periode an (Jahr,
+  Halbjahr, Quartal oder Monat je nach Intervall); vorhandene Perioden werden übersprungen, der
+  Knopf ist beliebig oft wiederholbar. Neuer Filter *Beitrag* (offen / bezahlt / Rückstand) im
+  Footer der Liste.
+- **📄 Mitgliederliste als PDF** — Der Export der Mitglieder bietet zusätzlich eine druckbare
+  Liste im Querformat (Nummer, Name, Ort, Kontakt, Status, Mitgliedsart, Abteilung, Mitglied
+  seit, Helfer); sie folgt dem aktiven Filter und enthält wie der Tabellen-Export keine Bank-,
+  Beitrags- oder Sportdaten.
+
+### Behoben
+
+- **🎨 Farbwechsel konnte abstürzen** — Eine Ansicht reagierte auf einen Farbwechsel über eine
+  Verbindung, die Qt nicht automatisch löst, wenn die Ansicht wieder geschlossen wird; nach
+  vielen geöffneten und geschlossenen Ergebnislisten konnte das beim nächsten Farbwechsel
+  abstürzen. Behoben, zusammen mit den neuen Tab-Symbolen auf dieselbe, bereits im Rest der App
+  verwendete Art angebunden.
+
 ## [2026.11.8] – 2026-11-28
 
 ### Hinzugefügt
@@ -908,7 +987,8 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
   mit Vereinsprofil und Farbschema. SQLite-Datenbank mit Alembic-Migrationen, Build mit
   PyInstaller.
 
-[Unveröffentlicht]: https://github.com/jenskaesler/bowtally/compare/v2026.11.8...HEAD
+[Unveröffentlicht]: https://github.com/jenskaesler/bowtally/compare/v2026.11.9...HEAD
+[2026.11.9]: https://github.com/jenskaesler/bowtally/compare/v2026.11.8...v2026.11.9
 [2026.11.8]: https://github.com/jenskaesler/bowtally/compare/v2026.11.7...v2026.11.8
 [2026.11.7]: https://github.com/jenskaesler/bowtally/compare/v2026.11.6...v2026.11.7
 [2026.11.6]: https://github.com/jenskaesler/bowtally/compare/v2026.11.5...v2026.11.6

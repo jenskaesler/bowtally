@@ -4,7 +4,7 @@ import pytest
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QAbstractButton, QApplication, QPushButton
 
 
 @pytest.fixture
@@ -48,10 +48,10 @@ def test_copy_button_sits_behind_the_account_holder_field(app, db):
     from bowtally.ui.views.members_view import MemberDialog
     dialog = MemberDialog()
     dialog.show()
-    dialog._tabs.setCurrentIndex(1)
+    dialog._tabs.setCurrentWidget(dialog._form_pages[dialog.bank_form])
     app.processEvents()
     holder = dialog.bank_form.fields["account_holder"]
-    copy_button = holder.findChild(QPushButton)
+    copy_button = holder.findChild(QAbstractButton)
     assert copy_button.x() >= holder.widget.x() + holder.widget.width()
     assert copy_button.geometry().intersects(holder.widget.geometry().adjusted(-999, 0, 999, 0))
     dialog.reject()

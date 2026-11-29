@@ -6,8 +6,9 @@ Light and dark mode share the brand colors (primary / secondary / accent); neutr
 """
 import os as _os
 import tempfile as _tf
+import types
 
-from PySide6.QtCore import QByteArray, QObject, QRectF, Qt, Signal
+from PySide6.QtCore import QByteArray, QObject, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QGuiApplication, QIcon, QPainter, QPalette,
                            QPixmap)
 from PySide6.QtSvg import QSvgRenderer
@@ -283,7 +284,7 @@ QTabWidget::pane {{ border: none; border-top: 1px solid {t['border']}; top: -1px
 QTabBar {{ qproperty-drawBase: 0; background: transparent; }}
 QTabBar::tab {{
     background: transparent; border: none; border-bottom: 2px solid transparent;
-    padding: 8px 14px; margin-right: 6px; color: {t['text2']}; font-weight: 600;
+    padding: 8px 12px; margin-right: 4px; color: {t['text2']}; font-weight: 600;
 }}
 QTabBar::tab:hover {{ color: {t['text']}; }}
 QTabBar::tab:selected {{ color: {t['primary']}; border-bottom: 2px solid {t['primary']}; }}
@@ -425,6 +426,12 @@ QFrame#dayCell[offday="weekend"] {{ background: {t['bg']}; }}
 QFrame#dayCell[offday="holiday"] {{ background: {t['warning_soft']}; }}
 QLabel#holidayName {{ color: {t['text2']}; font-size: 8pt; }}
 QLabel#dayNumber {{ font-weight: 600; }}
+/* record dialogs: profile card above the tabs */
+QWidget#profileHeaderCard {{
+    background: {t['surface']}; border: 1px solid {t['border']}; border-radius: 12px;
+}}
+QLabel#profileHeaderName {{ font-size: 16pt; font-weight: 700; }}
+QLabel#profileHeaderStat {{ font-size: 15pt; font-weight: 700; }}
 QLabel#dayNumber[today="true"] {{
     background: {t['primary']}; color: {t['on_primary']};
     border-radius: 10px; padding: 1px 5px;
@@ -626,6 +633,11 @@ ICONS = {
                'M3 15.5h2.5l-1.5 2 1.5 0a1.3 1.3 0 1 1 -2.5 2.5"/>',
     "image": '<rect x="3" y="4" width="18" height="16" rx="2"/>'
              '<circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 16-5-5-9 9"/>',
+    "refresh": '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
+    "flag": '<path d="M5 3v18"/><path d="M5 4h13l-3 4 3 4H5"/>',
+    "euro": '<path d="M17.5 6.5A6.5 6.5 0 0 0 7 12a6.5 6.5 0 0 0 10.5 5.5"/>'
+            '<path d="M4 10.5h9M4 13.5h9"/>',
+    "badge": '<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 6 21l6-3 6 3-2.5-8.5"/>',
 }
 
 
@@ -643,6 +655,28 @@ def pixmap(name: str, color: str, size: int = 20) -> QPixmap:
     painter.end()
     pix.setDevicePixelRatio(scale)
     return pix
+
+
+def tab_icon(name: str) -> QIcon:
+    """Icon in front of a tab text (text colour, like the member dialog)."""
+    return icon(name, current()["text"])
+
+
+def _apply_bound_tab_icons(tabs, names: list[str]) -> None:
+    for index, name in enumerate(names):
+        tabs.setTabIcon(index, tab_icon(name))
+
+
+def bind_tab_icons(tabs, names: list[str]) -> None:
+    """Icons in front of the tabs of a long-lived tab widget (by position), re-coloured when the
+    theme changes - an icon painted for the light theme would vanish on the dark one. Connects a
+    bound method of `tabs` itself (like every other theme.notifier.changed listener in this
+    codebase), not a closure: only a bound QObject method lets Qt auto-disconnect the slot once
+    `tabs` is destroyed, instead of leaking a permanent connection to a dangling widget."""
+    tabs.setIconSize(QSize(16, 16))
+    tabs._apply_tab_icons = types.MethodType(lambda self: _apply_bound_tab_icons(self, names), tabs)
+    tabs._apply_tab_icons()
+    notifier.changed.connect(tabs._apply_tab_icons)
 
 
 def icon(name: str, color: str | None = None, selected_color: str | None = None) -> QIcon:

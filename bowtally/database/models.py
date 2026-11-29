@@ -3,7 +3,8 @@
 from datetime import date, datetime
 
 from sqlalchemy import (JSON, Boolean, CheckConstraint, Column, Date, DateTime, Float,
-                        ForeignKey, Index, Integer, String, Table, Text, UniqueConstraint)
+                        ForeignKey, Index, Integer, Numeric, String, Table, Text,
+                        UniqueConstraint)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -356,6 +357,7 @@ class Member(Base):
     first_name: Mapped[str] = mapped_column(Text, nullable=False)
     last_name: Mapped[str] = mapped_column(Text, nullable=False)
     street: Mapped[str | None] = mapped_column(Text)
+    address_extra: Mapped[str | None] = mapped_column(Text)
     postal_code: Mapped[str | None] = mapped_column(Text)
     city: Mapped[str | None] = mapped_column(Text)
     phone: Mapped[str | None] = mapped_column(Text)
@@ -377,12 +379,46 @@ class Member(Base):
     sepa_direct_debit: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     sepa_mandate_ref: Mapped[str | None] = mapped_column(Text)
     sepa_mandate_date: Mapped[date | None] = mapped_column(Date)
+    payment_method: Mapped[str | None] = mapped_column(Text)        # SEPA-Lastschrift | ...
+    payment_interval: Mapped[str | None] = mapped_column(Text)      # jährlich | ...
+    last_payment_date: Mapped[date | None] = mapped_column(Date)
+    payment_status: Mapped[str] = mapped_column(Text, default="offen", server_default="offen")
+    # club membership; `active` stays the technical gate (helpers, lists) and follows the status
+    membership_status: Mapped[str] = mapped_column(Text, default="aktiv", server_default="aktiv")
+    membership_type: Mapped[str | None] = mapped_column(Text)
+    department: Mapped[str | None] = mapped_column(Text)
+    association_name: Mapped[str | None] = mapped_column(Text)
+    association_member_number: Mapped[str | None] = mapped_column(Text)
+    dual_membership_note: Mapped[str | None] = mapped_column(Text)
+    fee_group: Mapped[str | None] = mapped_column(Text)
+    fee_amount: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    fee_exempt: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    fee_exempt_reason: Mapped[str | None] = mapped_column(Text)
+    # sports data; referee/range officer are qualifications, the active office is a MemberFunction
+    disciplines: Mapped[str | None] = mapped_column(Text)
+    equipment: Mapped[str | None] = mapped_column(Text)
+    competition_class: Mapped[str | None] = mapped_column(Text)
+    team: Mapped[str | None] = mapped_column(Text)
+    performance_level: Mapped[str | None] = mapped_column(Text)
+    license_number: Mapped[str | None] = mapped_column(Text)
+    competition_eligible: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    sport_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    coach: Mapped[str | None] = mapped_column(Text)
+    referee_qualified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    range_officer_qualified: Mapped[bool] = mapped_column(Boolean, default=False,
+                                                          server_default="0")
+    photo_consent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    additional_function: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     history: Mapped[list["MemberHelperHistory"]] = relationship(
         back_populates="member", cascade="all, delete-orphan",
         order_by="MemberHelperHistory.date.desc()")
     files: Mapped[list["MemberFile"]] = relationship(cascade="all, delete-orphan",
                                                      order_by="MemberFile.id")
+    functions: Mapped[list["MemberFunction"]] = relationship(
+        cascade="all, delete-orphan", order_by="MemberFunction.start_date.desc()")
+    payments: Mapped[list["MemberPayment"]] = relationship(
+        cascade="all, delete-orphan", order_by="MemberPayment.date.desc()")
 
     @property
     def full_name(self) -> str:
@@ -399,6 +435,48 @@ class MemberFile(Base):
     stored_path: Mapped[str] = mapped_column(Text, nullable=False)
     size_bytes: Mapped[int | None] = mapped_column(Integer)
     added_at: Mapped[datetime | None] = mapped_column(DateTime, default=_now)
+
+
+class FeeGroup(Base):
+    """Membership fee group: name and amount, maintained in the settings."""
+    __tablename__ = "fee_groups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    amount: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False, default=0,
+                                          server_default="0")
+    interval: Mapped[str | None] = mapped_column(Text)        # jährlich | ... (suggestion)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
+class MemberPayment(Base):
+    """One fee payment of a member; the newest entry drives the member's payment status."""
+    __tablename__ = "member_payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"),
+                                           nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False, default=0,
+                                          server_default="0")
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="offen",
+                                        server_default="offen")
+    period: Mapped[str | None] = mapped_column(Text)          # e.g. "2026" or "1. Halbjahr 2026"
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class MemberFunction(Base):
+    """Club office / role held by a member, with an optional time range."""
+    __tablename__ = "member_functions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"),
+                                           nullable=False)
+    function: Mapped[str] = mapped_column(Text, nullable=False)
+    area: Mapped[str | None] = mapped_column(Text)
+    start_date: Mapped[date | None] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
 
 
 class MemberHelperHistory(Base):

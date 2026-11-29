@@ -5,7 +5,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QSize, Qt, QThread, Signal
 from PySide6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QHBoxLayout, QLabel,
                                QListWidget, QListWidgetItem, QMessageBox, QTabWidget,
                                QVBoxLayout, QWidget)
@@ -177,6 +177,7 @@ class ResultsView(QWidget):
         self._pid_to_rank: dict = {}
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
+        self.tabs.setIconSize(QSize(16, 16))
         self.tabs.setStyleSheet("QTabWidget::pane { padding-top: 0; }")    # the tabs hang directly on the table
         self.spinner = Spinner()
         self.btn_pdf = button("Ergebnisliste erstellen", self._create_pdf, "primary",
@@ -213,7 +214,7 @@ class ResultsView(QWidget):
         lay.setSpacing(10)
         lay.addLayout(bar)
         lay.addWidget(self.tabs, 1)
-        theme.notifier.changed.connect(lambda: self.tournament and self.recalculate())
+        theme.notifier.changed.connect(self._on_theme_changed)  # Qt auto-disconnects on destroy
 
     def _counter_specials(self) -> list[dict]:
         return sc.counter_specials(self.tournament.scoring_rule)
@@ -253,6 +254,10 @@ class ResultsView(QWidget):
 
     def refresh(self):
         self.recalculate()
+
+    def _on_theme_changed(self):
+        if self.tournament:
+            self.recalculate()
 
     def recalculate(self):
         t = self.tournament
@@ -305,7 +310,8 @@ class ResultsView(QWidget):
                                "Sobald Teilnehmer zugewiesen sind, erscheint hier die Rangliste.")
             table = DataTable(hdrs, empty, table_key="ergebnisse")
             table.set_rows(table_rows, [r.participant_id for r in rows])
-            self.tabs.addTab(table, f"{title} ({len(rows)})")
+            self.tabs.addTab(table, theme.tab_icon("list-ol" if title == "Gesamt" else "users"),
+                             f"{title} ({len(rows)})")      # rebuilt on a theme change
             self.sheets.append((title, hdrs, export_rows))
         self.tabs.setCurrentIndex(max(0, min(current, self.tabs.count() - 1)))
         scored = sum(r.total > 0 for r in overall)

@@ -20,6 +20,14 @@ REGISTRATION_KINDS = {"registered": "muted", "confirmed": "primary", "checked_in
                       "dns": "warning", "dnf": "warning", "dsq": "danger", "withdrawn": "muted",
                       "waitlisted": "warning"}
 PAYMENT_KINDS = {"unpaid": "danger", "pending": "warning", "paid": "success"}
+MEMBERSHIP_STATUS_KINDS = {"aktiv": "success", "passiv": "neutral", "ruhend": "warning",
+                           "ausgetreten": "muted", "verstorben": "muted"}
+MEMBER_PAYMENT_KINDS = {"offen": "warning", "bezahlt": "success", "Rückstand": "danger"}
+
+
+def membership_chip(status: str) -> tuple[str, str]:
+    """Member status text as stored (free text possible) with its colour."""
+    return (status or "aktiv").capitalize(), MEMBERSHIP_STATUS_KINDS.get(status or "aktiv", "neutral")
 
 
 def tournament_chip(phase: str) -> tuple[str, str]:

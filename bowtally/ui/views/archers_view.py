@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Archer master data: search, modal CRUD, import / export, soft and hard delete."""
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QSettings, QSize, Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCompleter, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QPlainTextEdit, QScrollArea,
                                QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout,
@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QComplet
 
 from bowtally.io.importer import ARCHER_IMPORT_FIELDS
 from bowtally.services import master_data_service as md
-from bowtally.ui import busy, button, show_error
+from bowtally.ui import busy, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog, choose
 from bowtally.ui.components.data_table import (Cell, ROW_HEIGHT, optional, optional_columns,
@@ -17,6 +17,7 @@ from bowtally.ui.components.empty_state import EmptyState
 from bowtally.ui.components.files_panel import FilesPanel
 from bowtally.ui.components.form_field import DateField, Form, email_validator
 from bowtally.ui.components.half_height import keep_half_height
+from bowtally.ui.components.profile_header import ProfileHeaderCard
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.dialogs.export_helper import export_button
 from bowtally.ui.dialogs.import_dialog import run_import
@@ -47,19 +48,25 @@ class ArcherDialog(RecordDialog):
         super().__init__(
             "Neuer Schütze" if record is None else
             f"{record.first_name} {record.last_name}", parent=parent)
+        self._header = ProfileHeaderCard()
+        self.set_header(self._header)
+        self._tournaments = len(md.get_archer_history(record.id)) if record else 0
         main_lay = self.layout()
         for i in range(main_lay.count()):
             w = main_lay.itemAt(i).widget() if main_lay.itemAt(i) else None
             if isinstance(w, QScrollArea):
                 main_lay.removeWidget(w)
-                tabs = QTabWidget()
-                tabs.addTab(w, "Stammdaten")
+                self._tabs = tabs = QTabWidget()
+                tabs.setIconSize(QSize(16, 16))
+                tabs.addTab(w, theme.tab_icon("users"), "Stammdaten")
                 if record is not None:
-                    tabs.addTab(self._build_history(record.id), "Turnierhistorie")
-                tabs.addTab(self._build_notes(), "Notizen")
+                    tabs.addTab(self._build_history(record.id), theme.tab_icon("clock"),
+                                "Turnierhistorie")
+                tabs.addTab(self._build_notes(), theme.tab_icon("edit"), "Notizen")
                 tabs.addTab(FilesPanel(
                     None if record is None else record.id, "Schützen", md.list_archer_files,
-                    md.add_archer_file, md.remove_archer_file, md.archer_file_path), "Dokumente")
+                    md.add_archer_file, md.remove_archer_file, md.archer_file_path),
+                    theme.tab_icon("file"), "Dokumente")
                 main_lay.insertWidget(i, tabs, 1)
                 break
         values: dict = {"active": True}
@@ -67,9 +74,25 @@ class ArcherDialog(RecordDialog):
             values = {k: getattr(record, k) for k in (*self.form.fields, "notes")}
         self.form.set_values(values)
         self.notes_form.set_values(values)
+        self.form.changed.connect(self._update_header)
+        self._update_header()
         self._baseline = self._snapshot()
         self.saved_id: int | None = None
         self.saved_name: str = ""
+
+    def _update_header(self, *_):
+        v = self.form.values()
+        name = f"{v['first_name']} {v['last_name']}".strip() or "Neuer Schütze"
+        sub = " · ".join(filter(None, [
+            f"Passnummer {v['pass_number']}" if v["pass_number"] else "", v["club"]]))
+        chips = [("Aktiv", "success") if v["active"] else ("Inaktiv", "muted")]
+        if v["default_bow_class_id"] is not None:
+            chips.append((self.form.fields["default_bow_class_id"].widget.currentText(),
+                          "primary"))
+        if self._tournaments:
+            chips.append((f"{self._tournaments} Turnier" + ("e" if self._tournaments != 1 else ""),
+                          "neutral"))
+        self._header.set_profile(name, sub, chips)
 
     def _setup_form(self):
         bow_class = QComboBox()

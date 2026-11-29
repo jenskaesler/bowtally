@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QCheckBox, QHBoxLayout, QPlainTextEdit, QStackedW
                                QTabWidget, QVBoxLayout, QWidget)
 
 from bowtally.services import tournament_service as ts
-from bowtally.ui import button, show_error
+from bowtally.ui import button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import Cell, optional, optional_columns, optional_values
@@ -49,6 +49,8 @@ TOURNAMENT_OPTIONAL = [
 TABS = ["participants", "prizes", "helpers", "course", "schedule", "checkin", "scoring", "results", "fees", "notes"]
 TAB_LABELS = ["Teilnehmer", "Preise", "Helfer", "Parcours", "Zeitplan", "Einschreibung",
               "Ergebniseingabe", "Auswertung", "Startgebühren", "Notizen"]
+TAB_ICONS = ["users", "badge", "list", "flag", "clock", "check-circle", "target", "list-ol",
+             "euro", "edit"]                      # same order as TABS
 CLOSED_HINT = "Abgeschlossene Turniere sind gesperrt"
 
 
@@ -199,6 +201,7 @@ class TournamentDetail(QWidget):
         self.tabs.setDocumentMode(True)
         for key, label in zip(TABS, TAB_LABELS):
             self.tabs.addTab(self.pages[key], label)
+        theme.bind_tab_icons(self.tabs, TAB_ICONS)
         self.tabs.currentChanged.connect(lambda _i: self.reload())
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)

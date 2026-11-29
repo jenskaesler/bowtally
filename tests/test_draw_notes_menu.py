@@ -161,3 +161,26 @@ def test_mail_html_body_is_always_10pt():
     # markup formats the template; placeholder values stay text (a masked IBAN has stars)
     body = _html_body("Hallo **{name}**\n{daten}", {"name": "A <b>", "daten": "** **** 3000\nx"}, "")
     assert "Hallo <b>A &lt;b&gt;</b><br>** **** 3000<br>x" in body
+
+
+def test_wizard_fields_stay_and_switch_read_only_instead_of_hiding(make_tournament):
+    from bowtally.ui.dialogs.tournament_wizard import TournamentWizard
+    wiz = TournamentWizard()
+    wiz.practice.setChecked(False)
+    assert wiz.practice_location.isReadOnly() and not wiz.practice_location.isHidden()
+    wiz.practice.setChecked(True)
+    assert not wiz.practice_location.isReadOnly()
+    wiz._draw_cb.setChecked(True)
+    assert wiz.groups.isReadOnly() and not wiz.groups.isHidden()
+    assert not wiz._groups_hint.isHidden()
+    wiz._draw_cb.setChecked(False)
+    assert not wiz.groups.isReadOnly()
+
+
+def test_payment_dialog_keeps_amount_and_date_and_makes_them_writable_when_paid(make_tournament):
+    from bowtally.ui.views.participants_view import _ConfirmPaymentDialog
+    dlg = _ConfirmPaymentDialog([], None)
+    assert dlg.amount_spin.isReadOnly() and dlg.date_edit.isReadOnly()
+    assert not dlg._lbl_amount.isHidden() and not dlg._lbl_date.isHidden()
+    dlg._radio_paid.setChecked(True)
+    assert not dlg.amount_spin.isReadOnly() and not dlg.date_edit.isReadOnly()

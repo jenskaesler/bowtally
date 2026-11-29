@@ -166,20 +166,6 @@ def _form() -> QFormLayout:
     return f
 
 
-def _show_row(form: QFormLayout, field: QWidget, on: bool) -> None:
-    """Show / hide a form row without moving the other rows: the space stays reserved
-    (setRowVisible would re-layout the page and resize the neighbouring widgets)."""
-    row, _role = form.getWidgetPosition(field)
-    for role in (QFormLayout.ItemRole.LabelRole, QFormLayout.ItemRole.FieldRole):
-        item = form.itemAt(row, role)
-        w = item.widget() if item else None
-        if w is not None:
-            policy = w.sizePolicy()
-            policy.setRetainSizeWhenHidden(True)
-            w.setSizePolicy(policy)
-            w.setVisible(on)
-
-
 def _lbl(text: str) -> QLabel:
     lbl = QLabel(text)
     lbl.setFixedWidth(WIZARD_LABEL_W)
@@ -453,12 +439,11 @@ class TournamentWizard(QWizard):
         form.addRow(_lbl(""), self._draw_cb)
         form.addRow(_lbl("Startgruppen"), self.groups)
         form.addRow("", self._groups_hint)
-        self._config_form = form
-        self._draw_cb.toggled.connect(self._update_groups_visibility)
+        self._draw_cb.toggled.connect(self._update_groups_editable)
         page.body.addLayout(form)
         page.body.addWidget(self._round_group, 1)
         self._update_capacity()
-        self._update_groups_visibility()
+        self._update_groups_editable()
         return page
 
     def _group_count(self) -> int | None:
@@ -475,12 +460,12 @@ class TournamentWizard(QWizard):
         if not self._groups_manual and not self._draw_cb.isChecked():
             self.groups.setText(self._auto_groups())
 
-    def _update_groups_visibility(self, *_):
+    def _update_groups_editable(self, *_):
+        """With a draw the groups are assigned later: the field stays, but read-only."""
         draw = self._draw_cb.isChecked()
         if not draw and not self._groups_manual:
             self.groups.setText(self._auto_groups())
-        _show_row(self._config_form, self.groups, not draw)
-        _show_row(self._config_form, self._groups_hint, not draw)
+        self.groups.setReadOnly(draw)
 
     def _init_round_table(self):
         """Populate round table on page creation from existing rounds or defaults."""
@@ -628,8 +613,8 @@ class TournamentWizard(QWizard):
         form.addRow(_lbl("Schießbeginn"), self.shooting_time)
         form.addRow("", self.practice)
         form.addRow(_lbl("Einschießbereich"), self.practice_location)
-        self.practice.toggled.connect(lambda on: _show_row(form, self.practice_location, on))
-        _show_row(form, self.practice_location, self.practice.isChecked())
+        self.practice.toggled.connect(lambda on: self.practice_location.setReadOnly(not on))
+        self.practice_location.setReadOnly(not self.practice.isChecked())
         page.body.addLayout(form)
         page.body.addStretch()
         return page

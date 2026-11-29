@@ -8,7 +8,8 @@ from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog,
                                QFileDialog, QFormLayout, QFrame, QGridLayout,
                                QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
-                               QListWidgetItem, QPlainTextEdit, QPushButton,
+                               QListWidgetItem, QPlainTextEdit, QPushButton, QTableWidget,
+                               QTableWidgetItem,
                                QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QToolButton,
                                QVBoxLayout, QWidget)
 
@@ -19,7 +20,9 @@ from bowtally.ui.components.markdown_edit import MarkdownEdit
 from bowtally.ui.components.search_bar import PLACEHOLDER as SEARCH_PLACEHOLDER
 from bowtally.ui.dialogs.export_helper import open_path
 from bowtally.ui.utils import whatsapp_windows as wa_win
-from bowtally.services import ValidationError, inventory_service as inv, settings_service as ss
+from bowtally.services import ValidationError, inventory_service as inv
+from bowtally.services import member_service as ms
+from bowtally.services import settings_service as ss
 from bowtally.ui import (burger_button, button, mark_dirty, restore_geom, save_geom, show_error,
                          theme)
 
@@ -172,7 +175,8 @@ class SettingsDialog(QDialog):
     _NAV_GROUPS = [
         ("VEREINSVERWALTUNG",  [("club", "Vereinsprofil"),
                                  ("contacts", "Vereinsvorstand"),
-                                 ("bank", "Bankdaten")]),
+                                 ("bank", "Bankdaten"),
+                                 ("fee_groups", "Beitragsgruppen")]),
         ("TURNIERVERWALTUNG",  [("behavior", "Allgemein"),
                                  ("print", "Textvorlagen"),
                                  ("email", "E-Mail-Vorlagen"),
@@ -201,6 +205,7 @@ class SettingsDialog(QDialog):
             ("club",     self._club_tab()),
             ("contacts", self._contacts_tab()),
             ("bank",     self._bank_tab()),
+            ("fee_groups", self._fee_groups_tab()),
             ("design",   self._design_tab()),
             ("behavior", self._category_tab("behavior", "print",
                                             extra=self._behavior_extra())),
@@ -896,8 +901,8 @@ class SettingsDialog(QDialog):
         self._net_pass.setEchoMode(QLineEdit.EchoMode.Password)
         net_auth_form.addRow(self._flbl("Benutzername"), self._net_user)
         net_auth_form.addRow(self._flbl("Passwort"), self._net_pass)
-        self._net_auth_widget.setVisible(self._net_auth_check.isChecked())
-        self._net_auth_check.toggled.connect(self._net_auth_widget.setVisible)
+        self._set_net_auth_editable(self._net_auth_check.isChecked())
+        self._net_auth_check.toggled.connect(self._set_net_auth_editable)
         net_lay.addWidget(self._net_auth_widget)
         net_btns = QHBoxLayout()
         net_btns.setSpacing(8)
@@ -1146,6 +1151,129 @@ class SettingsDialog(QDialog):
         row.addWidget(categories, 1)
         row.addWidget(colors, 1)
         return w
+
+    def _set_net_auth_editable(self, on: bool):
+        """The credentials stay in place; they are only writable with "Anmeldung erforderlich"."""
+        for edit in (self._net_user, self._net_pass):
+            edit.setReadOnly(not on)
+
+    # ------------------------------------------------------------ fee groups
+    def _fee_groups_tab(self) -> QWidget:
+        """Fee groups are stored right away; they do not use the Speichern button."""
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        box = QGroupBox("Beitragsgruppen")
+        box_lay = QVBoxLayout(box)
+        box_lay.addWidget(QLabel(
+            "Beitragsgruppen stehen im Mitglied unter <b>Beitrag</b> zur Auswahl; der Betrag "
+            "wird dann übernommen.", objectName="pageSubtitle", wordWrap=True))
+        box_lay.addWidget(help_link("Mitglieder", "beitragsgruppen"))
+        self._fee_group_table = QTableWidget(0, 3)
+        t = self._fee_group_table
+        t.setHorizontalHeaderLabels(["Beitragsgruppe", "Beitrag", "Zahlungsintervall"])
+        t.verticalHeader().hide()
+        t.setShowGrid(False)
+        t.setAlternatingRowColors(True)
+        t.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        t.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        t.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        t.horizontalHeader().setStretchLastSection(True)
+        t.itemDoubleClicked.connect(lambda _i: self._edit_fee_group())
+        box_lay.addWidget(t, 1)
+        buttons = QHBoxLayout()
+        buttons.addWidget(button("Neu", self._add_fee_group, "primary"))
+        buttons.addWidget(button("Bearbeiten", self._edit_fee_group))
+        buttons.addWidget(button("Löschen", self._delete_fee_group))
+        buttons.addStretch()
+        box_lay.addLayout(buttons)
+        lay.addWidget(box, 1)
+        self._reload_fee_groups()
+        return page
+
+    def _reload_fee_groups(self):
+        groups = ms.list_fee_groups()
+        t = self._fee_group_table
+        t.setRowCount(len(groups))
+        self._fee_groups = {g.id: g for g in groups}
+        for row, g in enumerate(groups):
+            for col, text in enumerate([g.name, f"{float(g.amount):.2f} €".replace(".", ","),
+                                        g.interval or "–"]):
+                item = QTableWidgetItem(text)
+                item.setData(Qt.ItemDataRole.UserRole, g.id)
+                if col == 1:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight
+                                          | Qt.AlignmentFlag.AlignVCenter)
+                t.setItem(row, col, item)
+        t.resizeColumnsToContents()
+
+    def _selected_fee_group(self):
+        row = self._fee_group_table.currentRow()
+        item = self._fee_group_table.item(row, 0) if row >= 0 else None
+        return None if item is None else self._fee_groups.get(item.data(Qt.ItemDataRole.UserRole))
+
+    def _ask_fee_group(self, title: str, group=None):
+        """Small dialog with name, amount and interval; returns their values or None."""
+        from bowtally.ui.components.form_field import CurrencyField, Form
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        form = Form(label_width=140, combo_width=180)
+        form.add("name", "Beitragsgruppe", QLineEdit(), required=True)
+        form.add("amount", "Beitrag", CurrencyField())
+        interval = QComboBox()
+        interval.addItem("(ohne)", None)
+        for value in ms.PAYMENT_INTERVAL_CHOICES:
+            interval.addItem(value, value)
+        form.add("interval", "Zahlungsintervall", interval)
+        form.set_values({"name": group.name if group else "",
+                         "amount": float(group.amount) if group else 0.0,
+                         "interval": group.interval if group else None})
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        save = button("Speichern", None, "primary")
+        save.clicked.connect(lambda: dialog.accept() if form.validate() else None)
+        buttons.addWidget(save)
+        buttons.addWidget(button("Abbrechen", dialog.reject))
+        lay = QVBoxLayout(dialog)
+        lay.addWidget(form)
+        lay.addLayout(buttons)
+        if not dialog.exec():
+            return None
+        return form.values()
+
+    def _add_fee_group(self):
+        values = self._ask_fee_group("Neue Beitragsgruppe")
+        if values:
+            self._save_fee_group(values)
+
+    def _edit_fee_group(self):
+        group = self._selected_fee_group()
+        if group is None:
+            return
+        values = self._ask_fee_group("Beitragsgruppe bearbeiten", group)
+        if values:
+            self._save_fee_group(values, group.id)
+
+    def _save_fee_group(self, values: dict, group_id: int | None = None):
+        try:
+            ms.save_fee_group(values["name"], values["amount"], group_id, values["interval"])
+        except ValidationError as exc:
+            show_error(self, exc, "Beitragsgruppe konnte nicht gespeichert werden")
+            return
+        self._reload_fee_groups()
+
+    def _delete_fee_group(self):
+        group = self._selected_fee_group()
+        if group is None:
+            return
+        group_id, name = group.id, group.name
+        used = ms.count_members_in_fee_group(name)
+        hint = (f"\n\n{used} Mitglied(er) sind dieser Gruppe zugeordnet; der Eintrag bleibt dort "
+                "stehen, lässt sich aber nicht mehr auswählen." if used else "")
+        if not ConfirmDialog.ask(self, "Beitragsgruppe löschen?", f"„{name}“ wird gelöscht.{hint}",
+                                 "Löschen", destructive=True):
+            return
+        ms.delete_fee_group(group_id)
+        self._reload_fee_groups()
 
     def _inventory_categories_box(self) -> QGroupBox:
         """Categories are stored right away; they do not use the Speichern button."""

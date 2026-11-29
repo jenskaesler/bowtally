@@ -35,6 +35,21 @@ maximale Teilnehmerzahl erreicht ist oder dass ein Turnier in der Phase „Schie
 <h3>Dialoge</h3>
 <p>In Bearbeiten-Dialogen ist <b>Speichern</b> blau und wird rot, sobald du etwas geändert hast;
 <b>Abbrechen</b> ist schwarz.</p>
+<p>Dialoge und Ansichten mit mehreren Tabs tragen vor jedem Tab-Namen ein Symbol: die Dialoge
+für Mitglieder, Schützen, Regelwerke und Inventar, die Tabs im Turnier (Teilnehmer, Preise,
+Helfer, Parcours, Zeitplan, Einschreibung, Ergebniseingabe, Auswertung, Startgebühren, Notizen),
+Ziele und Material im Parcours, die Klassen-Tabs der Auswertung sowie Regelwerke und
+Turnierregeln. Die Symbole wechseln mit dem Farbschema.</p>
+<p>Die Dialoge für <b>Mitglieder</b>, <b>Schützen</b>, <b>Regelwerke</b>, <b>Bogenklassen</b> und
+<b>Inventar</b> zeigen oben eine <b>Profilkarte</b>, die beim Tippen mitläuft: Avatar (Initialen
+bei Personen, ein Symbol sonst), Titel, Untertitel und Status-Chips – bei Schützen z.&nbsp;B.
+Aktiv, Standardklasse und Zahl der Turniere, bei Regelwerken Standard/Benutzerdefiniert,
+Disziplin und eingeschaltete Optionen, bei Bogenklassen Kürzel und Altersgruppe, bei Artikeln
+Status, Kategorie, Parcoursplanung und Gesamtwert. Die Karte bleibt beim Scrollen stehen.</p>
+<p>Felder, die von einem Haken abhängen (z.&nbsp;B. das Datum der Einwilligung, der Grund einer
+Beitragsbefreiung, der Einschießbereich, die Anmeldedaten beim Netzwerk-Backup), werden nicht
+ein- und ausgeblendet: sie bleiben an ihrem Platz, sind aber <b>schreibgeschützt</b> (grau
+hinterlegt), solange der Haken fehlt. So springen die übrigen Felder nicht.</p>
 <a name="spalten"></a><h3>Tabellenspalten</h3>
 <p>In den Tabellen (u. a. Teilnehmer, Einschreibung, Ergebnisse, Schützen, Mitglieder, Inventar,
 Turniere, Regelwerke, Bogenklassen) öffnet ein <b>Rechtsklick auf die Kopfzeile</b> eine Liste
@@ -65,7 +80,7 @@ zeigt BowTally zuerst den Leitfaden. Beim nächsten Start wird das zuletzt aktiv
 wieder geöffnet.</p>
 <h3>Statusleiste</h3>
 <p>Ganz unten stehen der Pfad der Datenbank, die Version des Datenbankschemas (z. B.
-<i>Schema 0044</i>, die volle Bezeichnung im Tooltip) und die Programmversion. Das Schema hat eine
+<i>Schema 0050</i>, die volle Bezeichnung im Tooltip) und die Programmversion. Das Schema hat eine
 eigene Nummer, weil nicht jede neue Programmversion die Datenbank ändert. Das Fragezeichen öffnet
 diese Hilfe (<code>F1</code>).</p>
 <a name="formatierung"></a><h3>Formatierte Texte</h3>
@@ -213,7 +228,7 @@ Vereinsprofil Name oder Ort hinterlegt sind.</p>
 <b>Auslastung</b>, wie viele Plätze bereits belegt sind.</p>
 <a name="startgruppen"></a><p><b>Auslosung oder Startgruppen:</b> Mit <i>Teilnehmer per Auslosung
 einteilen</i> werden die Gruppen später per Auslosung vergeben (das Feld
-Startgruppen ist dann ausgeblendet und der Tab <i>Zeitplan</i> entfällt). Ohne
+Startgruppen ist dann schreibgeschützt und der Tab <i>Zeitplan</i> entfällt). Ohne
 Auslosung füllt BowTally <b>Startgruppen</b> automatisch: maximale Teilnehmerzahl
 geteilt durch <i>Teilnehmer pro Gruppe</i> (Einstellungen → Turnierverwaltung →
 Allgemein), aufgerundet – z. B. 120 Teilnehmer bei 5 pro Gruppe ergibt die Gruppen
@@ -239,9 +254,9 @@ gewählt, ein Hinweis rechts nennt ihre Anzahl. <b>Alle</b> und <b>Keine</b> wir
 angezeigten Klassen, <b>Eigene</b> wählt nur die benutzerdefinierten. Mindestens eine Klasse
 ist nötig.</p>
 <h3>4 Fristen und Zeiten</h3>
-<p>Anmeldefrist, Einschreibung ab und Schießbeginn. Bei <b>Einschießen erlaubt</b> erscheint
-das Feld <b>Einschießbereich</b>; es ist dann Pflicht, sonst kommst du nicht
-weiter. Der Bereich erscheint in der Ausschreibung.</p>
+<p>Anmeldefrist, Einschreibung ab und Schießbeginn. Bei <b>Einschießen erlaubt</b> wird das
+Feld <b>Einschießbereich</b> beschreibbar (sonst ist es schreibgeschützt); es ist dann Pflicht,
+sonst kommst du nicht weiter. Der Bereich erscheint in der Ausschreibung.</p>
 <h3>5 Startgebühren</h3>
 <p>Neue Turniere starten mit den Gebührenvorlagen; Bezeichnung und Betrag sind
 direkt änderbar, mit <b>Zeile hinzufügen</b> kommen weitere dazu. Ohne Gebühr
@@ -639,24 +654,95 @@ bleibt bearbeitbar, die automatischen Einträge bleiben unverändert.</p>
 """),
     ("Mitglieder", """
 <h2>Mitglieder</h2>
-<p>Das Modul <b>Mitglieder</b> ist die Mitgliederkartei des Vereins. Jedes
-Mitglied hat eine eindeutige <b>Mitgliedsnummer</b> und bis zu fünf Tabs:</p>
+<p>Das Modul <b>Mitglieder</b> ist die Mitgliederkartei des Vereins. Jedes Mitglied hat eine
+eindeutige <b>Mitgliedsnummer</b>. Der Dialog zeigt oben eine <b>Profilkarte</b> mit Avatar
+(Initialen, Farbe aus dem Namen), Name, Mitgliedsnummer · Ort · Mitglied seit und Status-Chips
+(Mitgliedsstatus, Mitgliedsart, <i>Turnierhelfer</i>, aktuelle Funktionen – höchstens drei, der
+Rest als „+n“, dazu der Zahlungsstatus des Beitrags). Rechts oben stehen die
+<b>Helferstunden</b> des laufenden Jahres und des Vorjahres (Summe der Einsätze der
+Helferhistorie nach ihrem Datum; bei Helfern und allen mit Stunden). Die Karte aktualisiert sich
+beim Tippen und beim Erfassen eines Einsatzes.
+Darunter acht Tabs in der Reihenfolge Stammdaten, Bankverbindung, Mitgliedschaft, Beitrag, Sport,
+Funktionen und Helfer, Dokumente, Notizen – jeder in beschrifteten Kästen wie
+die Einstellungen; nebeneinanderliegende Kästen sind immer gleich hoch. Der Dialog öffnet groß
+genug, dass jeder Tab ohne Scrollen sichtbar ist:</p>
 <ul>
-  <li><b>Basisdaten</b> – Name, Adresse, Kontakt, Eintritt, <i>Einwilligung Datenverarbeitung</i>
-      (mit Datum: erscheint beim Ankreuzen, vorbelegt mit heute), <i>Info per E-Mail</i>,
-      <i>Ist Helfer</i> und Status <i>Aktiv</i> / <i>Gekündigt</i></li>
-  <li><b>Bankverbindung</b> – Kontoinhaber, IBAN, BIC, Bank und
-      SEPA-Lastschrift</li>
-  <li><b>Helferhistorie</b> – bisherige Helfereinsätze; der Tab erscheint nur bei <i>Ist Helfer</i></li>
+  <li><b>Stammdaten</b> – Kästen <i>Person</i> (Mitgliedsnummer, Name, Geburtstag),
+      <i>Anschrift</i> (mit Adresszusatz), <i>Kontakt</i> (Telefon, E-Mail, <i>Vereinsinfos per
+      E-Mail</i>),
+      <i>Datenschutz</i> (<i>Einwilligung Datenverarbeitung</i> mit Datum – das Feld ist erst
+      nach dem Ankreuzen beschreibbar, vorbelegt mit heute – und <i>Fotoveröffentlichung
+      erlaubt</i>) sowie <i>Rollen</i> (<i>Helfer</i> und <i>Zusatzfunktion</i>; der Kasten
+      steht links unter dem Datenschutz)</li>
+  <li><b>Mitgliedschaft</b> – Kasten <i>Mitgliedschaft</i> mit <i>Mitgliedsstatus</i> (aktiv,
+      passiv, ruhend, ausgetreten, verstorben), <i>Mitgliedsart</i> (Voll-, Förder-, Jugend-,
+      Ehren-, passives Mitglied), <i>Abteilung</i> (Bogen, Luftgewehr, Blasrohr – eigener Text
+      möglich) und den Daten <i>Mitglied seit</i> / <i>Gekündigt zum</i>; Kasten <i>Verband</i>
+      mit Verband, Verbandsnummer und <i>Doppelmitgliedschaft</i> (Erstverein / Zweitverein);
+      Sind im Vereinsprofil (Einstellungen → Vereinsprofil) <i>Verband</i> und
+      <i>Verbandsnummer</i> hinterlegt, stehen sie bei jedem Mitglied fest und sind nicht
+      änderbar; eine Änderung im Vereinsprofil gilt sofort für alle Mitglieder.</li>
+  <li><a name="beitragsgruppen"></a><b>Beitrag</b> – Kasten <i>Beitrag</i> mit
+      <i>Beitragsgruppe</i> (Auswahl aus Einstellungen → Vereinsverwaltung → Beitragsgruppen; die
+      Wahl übernimmt Betrag und Zahlungsintervall der Gruppe – aber nur, solange das Mitglied
+      keine eigenen Werte hat: ein abweichend eingetragener Betrag bleibt stehen, darunter
+      steht „weicht von der Gruppe ab: …“), Beitrag und
+      Beitragsbefreiung (das Feld Grund ist nur bei gesetztem Haken beschreibbar; neben dem
+      Betrag stellt ein Pfeil-Symbol den Gruppenbetrag wieder her, sobald der Betrag abweicht);
+      Kasten <i>Zahlungsweise</i> mit
+      Zahlungsart und Zahlungsintervall; darunter die Liste <i>Zahlungen</i> (Datum, Betrag,
+      Status offen/bezahlt/Rückstand, Zeitraum, Notizen – Hinzufügen, Bearbeiten, Löschen,
+      Doppelklick öffnet). Der Zahlungsstatus des Mitglieds ist immer der Status der neuesten
+      Zahlung und erscheint als Chip in der Profilkarte („Beitrag bezahlt“); die letzte Zahlung
+      mit Status <i>bezahlt</i> ist das Datum der letzten Beitragszahlung. Zahlungen lassen sich
+      erst nach dem ersten Speichern erfassen. Beitragsgruppen pflegst du unter Einstellungen
+      (Name, Betrag und Zahlungsintervall; Löschen lässt zugeordnete Mitglieder den Namen
+      behalten).</li>
+  <li><b>Sport</b> – Disziplinen, Sportgerät, Wettkampfklasse, Mannschaft, Leistungsniveau,
+      Lizenz-/Passnummer, Trainer sowie Wettkampfberechtigung, sportlich aktiv und die
+      Qualifikationen Kampfrichter und Schießleiter (Qualifikation heißt: darf die Rolle ausüben;
+      das aktuelle Amt steht unter <i>Funktionen und Helfer</i>)</li>
+  <li><b>Bankverbindung</b> – Kästen <i>Konto</i> (Kontoinhaber mit Übernahme des Namens,
+      IBAN, BIC, Bank) und <i>SEPA-Lastschrift</i> (Einzugsermächtigung, Mandatsreferenz, Mandat
+      erteilt am)</li>
+  <li><b>Funktionen und Helfer</b> – ein Tab mit zwei Kästen. Oben <i>Funktionen</i>: Ämter und
+      Rollen mit Zuständigkeitsbereich und Zeitraum (Vorsitzender, Kassierer, Trainer,
+      Schießleiter …, Auswahlliste mit Freitext); mehrere je Mitglied, ohne „Bis“ oder mit einem
+      Datum in der Zukunft gilt eine Funktion als aktuell. Unten <i>Helferhistorie</i>: bisherige
+      Helfereinsätze. Beide Listen bleiben immer sichtbar; Hinzufügen, Bearbeiten und Löschen sind
+      erst mit dem passenden Haken unter Stammdaten → Rollen möglich (<i>Zusatzfunktion</i> für
+      die Funktionen, <i>Helfer</i> für die Helferhistorie), die Einträge bleiben beim
+      Abwählen erhalten. Bestehende Mitglieder mit Funktionen haben <i>Zusatzfunktion</i>
+      automatisch gesetzt. Pflege erst nach dem ersten Speichern.</li>
   <li><b>Notizen</b> – Freitext (das Feld nimmt die halbe Höhe ein)</li>
   <li><b>Dokumente</b> – Dateien (z.&nbsp;B. Mitgliedsantrag). Dateien werden in den
       Datenordner von BowTally kopiert, lassen sich öffnen und entfernen und sind im Backup
       enthalten. Hinzufügen geht erst nach dem ersten Speichern.</li>
 </ul>
-<p>Nur aktive Mitglieder mit gesetztem Kennzeichen <i>Ist Helfer</i> lassen sich
+<p>Die Auswahllisten (Status, Art, Abteilung, Zahlungsart, Intervall, Funktion) sind
+Vorschläge – es lässt sich auch ein eigener Text eintippen; nur die Doppelmitgliedschaft ist
+fest. Der <b>Mitgliedsstatus</b> ist der einzige Schalter für aktiv/inaktiv (ein eigenes
+Kennzeichen <i>Aktiv</i> gibt es nicht mehr): <i>ausgetreten</i> und <i>verstorben</i> setzen
+das Mitglied inaktiv und tragen, falls leer, das Austrittsdatum ein, jeder andere Status macht
+es wieder aktiv; ein Austrittsdatum in der Vergangenheit zählt ebenfalls als ausgetreten. Die Liste zeigt Status und Mitgliedsart als
+Spalten; Abteilung, Verband, Beitragsgruppe, Zahlungsstatus, Disziplinen und Mannschaft lassen
+sich über die Kopfzeile einblenden.</p>
+<p>Nur aktive Mitglieder mit gesetztem Kennzeichen <i>Helfer</i> lassen sich
 im Turnier über <b>Aus Mitgliederkartei</b> als Helfer zuweisen.</p>
-<p><b>Datenschutz:</b> Bankdaten erscheinen in keinem Export und in keiner
-Liste. Sie sind nur Bestandteil des passwortgeschützten Backups.</p>
+<p><b>Beiträge einfordern:</b> Im Menü (☰) oben rechts in der Mitgliederliste erzeugt
+<b>Fällige Beiträge erzeugen</b> für jedes aktive, nicht befreite Mitglied mit Beitrag eine Zahlung mit Status
+<i>offen</i> für die aktuelle Periode – je nach Zahlungsintervall „2026“, „1. Halbjahr 2026“,
+„Q3 2026“ oder „11/2026“ (ohne Intervall gilt jährlich). Mitglieder, die für diese Periode schon
+eine Zahlung haben, werden übersprungen; der Knopf lässt sich daher beliebig oft drücken. Beim
+Zahlungseingang setzt du die Zahlung im Mitglied auf <i>bezahlt</i>. Der Filter <b>Beitrag</b>
+daneben zeigt nur Mitglieder mit dem gewählten Zahlungsstatus (offen, bezahlt, Rückstand); die
+Spalte <i>Zahlungsstatus</i> blendest du über die Kopfzeile ein.</p>
+<p>Der Export bietet neben Excel, OpenDocument und CSV auch <b>Mitgliederliste als PDF</b>
+(Querformat, mit Vereinsnamen; berücksichtigt den aktiven Filter der Liste).</p>
+<p><b>Datenschutz:</b> Bankdaten, Geburtstag, Beitrags- und Sportdaten sowie Funktionen
+erscheinen in keinem Export und in keiner PDF-Liste; der Export enthält zusätzlich nur Mitgliedsstatus, Mitgliedsart und
+Abteilung. Der Import kennt weiterhin nur die Basisfelder. Alles ist Bestandteil des
+passwortgeschützten Backups. Die Datenauskunft (unten) enthält alle Bereiche.</p>
 <p><b>Datenauskunft:</b> Möchte ein Mitglied wissen, welche Daten über es gespeichert sind,
 wählt man das Mitglied aus und klickt auf <b>Datenauskunft per E-Mail senden</b> (nur mit
 hinterlegter E-Mail-Adresse) oder <b>Datenauskunft per WhatsApp senden</b> (nur mit gültiger

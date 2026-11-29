@@ -10,6 +10,7 @@ from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import Cell, optional, optional_columns, optional_values
 from bowtally.ui.components.empty_state import EmptyState
+from bowtally.ui.components.profile_header import ProfileHeaderCard
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.constants import SETTINGS_COMBO_W
 from bowtally.ui.dialogs.export_helper import export_button
@@ -37,11 +38,24 @@ class BowClassDialog(RecordDialog):
         super().__init__(
             "Neue Bogenklasse" if record is None else "Bogenklasse bearbeiten",
             read_only=ro, read_only_hint=READ_ONLY_HINT if ro else "", parent=parent)
+        self._header = ProfileHeaderCard(icon="target")
+        self.set_header(self._header)
         if record:
             self.form.set_values({k: getattr(record, k) for k in self.form.fields})
+        self.form.changed.connect(self._update_header)
+        self._update_header()
         self._baseline = self.form.snapshot()
         self.saved_id: int | None = None
         self.saved_name: str = ""
+
+    def _update_header(self, *_):
+        v = self.form.values()
+        sub = " · ".join(filter(None, [f"Kürzel {v['abbreviation']}" if v["abbreviation"] else "",
+                                       v["age_group"]]))
+        builtin = bool(self._record and self._record.is_builtin)
+        self._header.set_profile(v["name"] or "Neue Bogenklasse", sub,
+                                 [("Standard", "muted") if builtin else
+                                  ("Benutzerdefiniert", "primary")])
 
     def _setup_form(self):
         age = QComboBox()

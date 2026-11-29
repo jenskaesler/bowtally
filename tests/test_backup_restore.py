@@ -357,3 +357,50 @@ def test_calendar_events_round_trip_through_the_backup(tmp_path, monkeypatch):
     engine.dispose()
     (event,) = exported["data"]["calendar_events"]
     assert (event["title"], event["uid"], str(event["end_date"])[:10]) == ("Vereinsfest", "x@y", "2026-07-05")
+
+
+def test_new_member_fields_and_tables_round_trip_through_the_backup(tmp_path, monkeypatch):
+    """address_extra, membership/fee fields, additional_function, fee_groups (with interval),
+    member_functions and member_payments all survive a full create_backup -> zip -> restore
+    cycle. Guards against relying on engine.init_database() with no explicit URL, which reads
+    the frozen config.DB_URL (computed once at import) instead of a patched config.DB_PATH -
+    exactly the mistake that once made an ad-hoc check write into the real, non-test database."""
+    pytest.importorskip("pyzipper")
+    from datetime import date
+
+    from bowtally.database.engine import init_database, session_scope
+    from bowtally.services import member_service as ms
+
+    src_dir = tmp_path / "src"
+    monkeypatch.setattr(config, "DB_PATH", src_dir / "bowtally.db")
+    monkeypatch.setattr(config, "APP_DATA_DIR", src_dir)
+    init_database(f"sqlite:///{(src_dir / 'bowtally.db').as_posix()}")     # explicit URL: see above
+    ms.save_fee_group("Erwachsene", 48, interval="jährlich")
+    member = ms.create_member({
+        "member_number": "12", "first_name": "Anna", "last_name": "Altmann",
+        "address_extra": "Hinterhaus", "fee_group": "Erwachsene", "fee_amount": 48,
+        "additional_function": True, "is_tournament_helper": True})
+    ms.add_function(member.id, {"function": "Kassierer", "area": "Finanzen",
+                                "start_date": date(2024, 1, 1)})
+    ms.add_payment(member.id, {"date": date(2026, 1, 5), "amount": 48, "status": "bezahlt",
+                               "period": "2026"})
+    with session_scope() as session:
+        backup = backup_service.create_backup(session, "test")
+    zip_path = tmp_path / "backup.zip"
+    backup_service.save_backup_to_zip(backup, zip_path, None, PASSWORD)
+
+    dst_dir = tmp_path / "dst"
+    monkeypatch.setattr(config, "DB_PATH", dst_dir / "bowtally.db")
+    monkeypatch.setattr(config, "APP_DATA_DIR", dst_dir)
+    backup_service.restore(str(zip_path), PASSWORD)
+
+    restored = ms.list_members()[0]
+    assert restored.address_extra == "Hinterhaus"
+    assert restored.fee_group == "Erwachsene" and float(restored.fee_amount) == 48.0
+    assert restored.additional_function and restored.is_tournament_helper
+    groups = ms.list_fee_groups()
+    assert [(g.name, float(g.amount), g.interval) for g in groups] == [("Erwachsene", 48.0, "jährlich")]
+    functions = ms.list_functions(restored.id)
+    assert [(f.function, f.area) for f in functions] == [("Kassierer", "Finanzen")]
+    payments = ms.list_payments(restored.id)
+    assert [(p.status, float(p.amount), p.period) for p in payments] == [("bezahlt", 48.0, "2026")]

@@ -52,6 +52,11 @@ class DateField(QLineEdit):
     def _update_icon(self):
         self._cal_action.setIcon(QIcon(theme.pixmap("calendar", theme.current()["text2"], 16)))
 
+    def setReadOnly(self, read_only: bool) -> None:       # noqa: N802 (Qt API)
+        """Read-only also closes the calendar button, which would otherwise still set a date."""
+        super().setReadOnly(read_only)
+        self._cal_action.setEnabled(not read_only)
+
     # ---- value
     def _digits(self) -> str:
         return "".join(ch for ch in self.text() if ch.isdigit())
@@ -474,8 +479,13 @@ class FormField(QWidget):
         else:
             row = QHBoxLayout()
             row.setSpacing(8)
-            row.addWidget(widget, 1)
-            row.addWidget(trailing)
+            if widget.maximumWidth() < 16777215:      # fixed width: a stretching cell would
+                row.addWidget(widget)                 # centre it instead of left-aligning it
+                row.addWidget(trailing)
+                row.addStretch(1)
+            else:
+                row.addWidget(widget, 1)
+                row.addWidget(trailing)
             lay.addLayout(row)
         if hint:
             lay.addWidget(QLabel(hint, objectName="fieldHint", wordWrap=True))
@@ -588,10 +598,6 @@ class Form(QWidget):
         """Label above the field, field in full width."""
         self._lay.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self._lay.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
-
-    def set_row_visible(self, key: str, visible: bool) -> None:
-        """Show or hide a field together with its label."""
-        self._lay.setRowVisible(self.fields[key], visible)
 
     def values(self) -> dict:
         return {k: f.value() for k, f in self.fields.items()}

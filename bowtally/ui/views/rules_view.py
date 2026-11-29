@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Scoring rules: modal CRUD with zone editor, clone, delete. Builtin rules are read-only."""
-from PySide6.QtCore import QSettings, Qt, Signal
+from PySide6.QtCore import QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHeaderView, QHBoxLayout,
                                QLabel, QLineEdit, QPlainTextEdit, QSpinBox, QTabWidget,
@@ -19,6 +19,7 @@ from bowtally.ui.components.form_field import Form
 from bowtally.ui.components.help_link import help_link
 from bowtally.ui.components.markdown_edit import MarkdownEdit
 from bowtally.ui.components.page_header import PageHeader
+from bowtally.ui.components.profile_header import ProfileHeaderCard
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.constants import SETTINGS_COMBO_W, SETTINGS_LABEL_W
 from bowtally.ui.context import context
@@ -172,6 +173,8 @@ class ScoringRuleDialog(RecordDialog):
         super().__init__(
             "Neues Regelwerk" if record is None else "Regelwerk bearbeiten",
             read_only=ro, read_only_hint=READ_ONLY_HINT if ro else "", parent=parent)
+        self._header = ProfileHeaderCard(icon="rules")
+        self.set_header(self._header)
         if ro:
             self.options.set_read_only(True)
         if record is None:
@@ -195,9 +198,25 @@ class ScoringRuleDialog(RecordDialog):
         self._apply_discipline()
         self._fields()["top_first"].widget.setEnabled(
             self._fields()["top_hits"].widget.isChecked() and not ro)
+        for form in (self.form, self.options):
+            form.changed.connect(self._update_header)
+        self._update_header()
         self._baseline = self._snapshot()
         self.saved_id: int | None = None
         self.saved_name: str = ""
+
+    def _update_header(self, *_):
+        v = {k: f.value() for k, f in self._fields().items()}
+        shots, zones = v["max_shots_per_target"], len(v["ring_values"] or [])
+        sub = " · ".join([f"{shots} {'Schuss' if shots == 1 else 'Schüsse'} je Scheibe",
+                          f"{zones} {'Zone' if zones == 1 else 'Zonen'}"])
+        builtin = bool(self._record and self._record.is_builtin)
+        chips = [("Standard", "muted") if builtin else ("Benutzerdefiniert", "primary"),
+                 (dict(sc.DISCIPLINES).get(v["discipline"], v["discipline"] or ""), "primary")]
+        chips += [(text, "neutral") for key, text in (
+            ("count_kill", "Kills zählen"), ("count_x", "X-Treffer zählen"),
+            ("allow_retry_shot", "Nachschuss"), ("shoot_off", "Stechen")) if v.get(key)]
+        self._header.set_profile(v["name"] or "Neues Regelwerk", sub, chips)
 
     def _setup_form(self):
         desc = QPlainTextEdit()
@@ -219,9 +238,10 @@ class ScoringRuleDialog(RecordDialog):
         self.options = Form(label_width=SETTINGS_LABEL_W, combo_width=SETTINGS_COMBO_W)
         self._add_counter_switches()
         self._tabs = QTabWidget()
+        self._tabs.setIconSize(QSize(16, 16))
         self._body_layout.removeWidget(self.form)
-        self._tabs.addTab(self.form, "Allgemein")
-        self._tabs.addTab(self.options, "Optionen")
+        self._tabs.addTab(self.form, theme.tab_icon("rules"), "Allgemein")
+        self._tabs.addTab(self.options, theme.tab_icon("settings"), "Optionen")
         self._body_layout.addWidget(self._tabs)
 
     def _fields(self) -> dict:
@@ -503,6 +523,7 @@ class RulesView(QWidget):
         tabs = QTabWidget()
         tabs.addTab(self._tab_rules, "Regelwerke")
         tabs.addTab(_TournamentRulesTab(), "Turnierregeln")
+        theme.bind_tab_icons(tabs, ["rules", "file"])
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(tabs)

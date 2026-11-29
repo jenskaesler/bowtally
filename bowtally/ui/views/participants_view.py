@@ -336,8 +336,8 @@ class _ConfirmPaymentDialog(QDialog):
         self._radio_paid.toggled.connect(self._toggle_paid)
 
     def _toggle_paid(self, checked: bool):
-        for w in (self._lbl_amount, self.amount_spin, self._lbl_date, self.date_edit):
-            w.setVisible(checked)
+        for w in (self.amount_spin, self.date_edit):     # always there, writable once paid
+            w.setReadOnly(not checked)
 
     def fee_id(self) -> int | None:
         return self.fee_combo.currentData() or None

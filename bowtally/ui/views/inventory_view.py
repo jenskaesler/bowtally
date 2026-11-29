@@ -2,7 +2,7 @@
 """Vereinsinventar: Liste mit Kategorie-Filter und ein Dialog je Artikel (Tabs)."""
 from datetime import date
 
-from PySide6.QtCore import QSettings, Qt, QUrl
+from PySide6.QtCore import QSettings, QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QHBoxLayout,
                                QLabel, QLineEdit, QPlainTextEdit, QSizePolicy, QSpinBox,
@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDia
 
 from bowtally.io.importer import INVENTORY_IMPORT_FIELDS
 from bowtally.services import inventory_service as inv
-from bowtally.ui import busy, button, show_error
+from bowtally.ui import busy, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import (Cell, ROW_HEIGHT, optional, optional_columns,
@@ -18,6 +18,7 @@ from bowtally.ui.components.data_table import (Cell, ROW_HEIGHT, optional, optio
 from bowtally.ui.components.empty_state import EmptyState
 from bowtally.ui.components.files_panel import FilesPanel
 from bowtally.ui.components.form_field import DateField, Form
+from bowtally.ui.components.profile_header import ProfileHeaderCard
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.dialogs.export_helper import export_button, open_path
 from bowtally.ui.dialogs.import_dialog import run_import
@@ -97,12 +98,16 @@ class InventoryItemDialog(RecordDialog):
     def __init__(self, record=None, parent=None):
         self._record = record
         super().__init__("Neuer Artikel" if record is None else record.name, parent=parent)
+        self._header = ProfileHeaderCard(icon="layers")
+        self.set_header(self._header)
         keys = (*self.form.fields, *self.notes_form.fields)
         self.form.set_values({"quantity": 1, "unit_price": 0, "active": True} if record is None else
                              {k: getattr(record, k, None) for k in keys})
         self.notes_form.set_values({} if record is None else {"notes": record.notes})
         self._update_total()
         self._update_open_button()
+        self.form.changed.connect(self._update_header)
+        self._update_header()
         self._baseline = self._snapshot()
         self.saved_id: int | None = None
 
@@ -131,15 +136,16 @@ class InventoryItemDialog(RecordDialog):
         quantity.valueChanged.connect(self._update_total)
 
         self._tabs = QTabWidget()
+        self._tabs.setIconSize(QSize(16, 16))
         self._body_layout.removeWidget(f)
-        self._tabs.addTab(f, "Stammdaten")
-        self._tabs.addTab(self._build_notes(), "Notizen")
+        self._tabs.addTab(f, theme.tab_icon("layers"), "Stammdaten")
+        self._tabs.addTab(self._build_notes(), theme.tab_icon("edit"), "Notizen")
         self._files_panel = FilesPanel(
             None if self._record is None else self._record.id, "Artikel",
             inv.list_inventory_files, inv.add_inventory_file, inv.remove_inventory_file,
             inv.inventory_file_path, inv.invoice_hints)
-        self._tabs.addTab(self._files_panel, "Dokumente")
-        self._tabs.addTab(self._build_repairs(), "Instandhaltungskosten")
+        self._tabs.addTab(self._files_panel, theme.tab_icon("file"), "Dokumente")
+        self._tabs.addTab(self._build_repairs(), theme.tab_icon("euro"), "Instandhaltungskosten")
         self._body_layout.addWidget(self._tabs)
         self._tabs.currentChanged.connect(self._sync_files_and_repairs)
 
@@ -148,6 +154,18 @@ class InventoryItemDialog(RecordDialog):
         if self._record is not None:
             self._files_panel.reload()
             self._reload_repairs()
+
+    def _update_header(self, *_):
+        v = self.form.values()
+        quantity, price = v["quantity"], v["unit_price"]
+        sub = " · ".join(filter(None, [
+            v["size"], f"{quantity} × {money(price)} = {money(price * quantity)}"]))
+        chips = [("Aktiv", "success") if v["active"] else ("Inaktiv", "muted")]
+        if self._category.currentData() is not None:
+            chips.append((self._category.currentText(), "primary"))
+        if v["use_in_course"]:
+            chips.append(("Parcoursplanung", "neutral"))
+        self._header.set_profile(v["name"] or "Neuer Artikel", sub, chips)
 
     def _update_total(self, *_):
         values = self.form.values()

@@ -49,8 +49,35 @@ def test_create_update_and_validation():
 
 def test_status_independent_of_active_flag():
     past, future = date.today() - timedelta(days=1), date.today() + timedelta(days=1)
-    assert ms.member_status(_member(cancelled_on=past, active=True)) == "Gekündigt"
-    assert ms.member_status(_member(member_number="2", cancelled_on=future, active=False)) == "Aktiv"
+    assert ms.member_status(_member(cancelled_on=past, active=True)) == "ausgetreten"
+    assert ms.member_status(_member(member_number="2", cancelled_on=future, active=False)) == "aktiv"
+
+
+def test_membership_status_drives_the_active_flag_and_functions_are_kept():
+    m = _member(membership_status="passiv", fee_amount="48.5")
+    assert m.active and float(m.fee_amount) == 48.5
+    m = ms.update_member(m.id, {"member_number": "1", "first_name": "Anna", "last_name": "Alt",
+                                "membership_status": "verstorben"})
+    assert not m.active and m.cancelled_on == date.today() and ms.member_status(m) == "verstorben"
+    m = ms.update_member(m.id, {"member_number": "1", "first_name": "Anna", "last_name": "Alt",
+                                "membership_status": "aktiv"})
+    assert m.active and m.cancelled_on is None and ms.member_status(m) == "aktiv"
+    with pytest.raises(ValidationError):
+        _member(member_number="9", fee_amount=-1)
+    f = ms.add_function(m.id, {"function": "Kassierer", "area": "Finanzen",
+                               "start_date": date(2024, 1, 1)})
+    ms.add_function(m.id, {"function": "Trainer", "start_date": date(2020, 1, 1),
+                           "end_date": date(2021, 1, 1)})
+    assert [x.function for x in ms.list_functions(m.id)] == ["Kassierer", "Trainer"]
+    assert [x.function for x in ms.current_functions(m.id)] == ["Kassierer"]
+    with pytest.raises(ValidationError):
+        ms.update_function(f.id, {"function": "Kassierer", "start_date": date(2024, 1, 1),
+                                  "end_date": date(2023, 1, 1)})
+    ms.update_function(f.id, {"function": "Sonstige", "notes": "x"})
+    summary = ms.data_summary(m.id)
+    assert "- Sonstige" in summary.split("Funktionen")[1] and "Beitrag: 48,50 €" in summary
+    ms.delete_function(f.id)
+    assert len(ms.list_functions(m.id)) == 1
 
 
 def test_manual_history_entries_only():
@@ -142,3 +169,69 @@ def test_data_request_mail_is_an_eml_draft_with_the_masked_data(tmp_path, monkey
     assert b"quoted-printable" not in raw and b"base64" in raw
     assert b"\n" not in raw.replace(b"\r\n", b"") and body.isascii()
     assert "** **** **** **** **** 3000" in body and "DE89" not in body
+
+
+def test_fee_groups_and_payments():
+    g = ms.save_fee_group("Erwachsene", "48")
+    with pytest.raises(ValidationError):
+        ms.save_fee_group("erwachsene", 10)                    # same name, other case
+    with pytest.raises(ValidationError):
+        ms.save_fee_group("Minus", -1)
+    ms.save_fee_group("Senioren", 30, g.id)
+    assert [(x.name, float(x.amount)) for x in ms.list_fee_groups()] == [("Senioren", 30.0)]
+    m = _member(fee_group="Senioren")
+    assert ms.count_members_in_fee_group("Senioren") == 1
+    ms.delete_fee_group(g.id)
+    assert ms.list_fee_groups() == [] and ms.get_member(m.id).fee_group == "Senioren"
+    p = ms.add_payment(m.id, {"date": date(2026, 1, 5), "amount": 30, "status": "bezahlt",
+                              "period": "2026"})
+    ms.add_payment(m.id, {"date": date(2026, 7, 1), "amount": 0, "status": "offen"})
+    member = ms.get_member(m.id)
+    assert member.payment_status == "offen" and member.last_payment_date == date(2026, 1, 5)
+    with pytest.raises(ValidationError):
+        ms.add_payment(m.id, {"date": date(2026, 1, 1), "status": "egal"})
+    ms.update_payment(p.id, {"date": p.date, "amount": 30, "status": "Rückstand"})
+    assert ms.get_member(m.id).last_payment_date is None
+    for row in ms.list_payments(m.id):
+        ms.delete_payment(row.id)
+    assert ms.get_member(m.id).payment_status == "offen"
+    assert "Beitragszahlungen" not in ms.data_summary(m.id)
+
+
+def test_periods_and_due_payments_are_idempotent():
+    day = date(2026, 8, 20)
+    assert [ms.current_period(i, day) for i in (None, "jährlich", "halbjährlich",
+                                                 "vierteljährlich", "monatlich")] == [
+        "2026", "2026", "2. Halbjahr 2026", "Q3 2026", "08/2026"]
+    assert ms.current_period("halbjährlich", date(2026, 6, 30)) == "1. Halbjahr 2026"
+    yearly = _member(member_number="1", fee_amount=48, payment_interval="jährlich")
+    quarterly = _member(member_number="2", first_name="Q", fee_amount=12,
+                        payment_interval="vierteljährlich")
+    _member(member_number="3", first_name="E", fee_amount=48, fee_exempt=True)
+    _member(member_number="4", first_name="Z")                        # no fee
+    _member(member_number="5", first_name="I", fee_amount=48, active=False)
+    assert ms.create_due_payments(day) == {"created": 2, "existing": 0, "skipped": 2}
+    assert ms.create_due_payments(day) == {"created": 0, "existing": 2, "skipped": 2}
+    rows = ms.list_payments(quarterly.id)
+    assert (rows[0].period, float(rows[0].amount), rows[0].status) == ("Q3 2026", 12.0, "offen")
+    assert ms.get_member(yearly.id).payment_status == "offen"
+    ms.add_payment(yearly.id, {"date": day, "amount": 48, "status": "Rückstand"})
+    assert [m.id for m in ms.list_members(payment_status="Rückstand")] == [yearly.id]
+    assert ms.create_due_payments(date(2026, 10, 1))["created"] == 1          # next quarter only
+    g = ms.save_fee_group("Jugend", 24, interval="monatlich")
+    assert ms.list_fee_groups()[0].interval == "monatlich" and g.interval == "monatlich"
+    with pytest.raises(ValidationError):
+        ms.save_fee_group("X", 1, interval="täglich")
+
+
+def test_helper_hours_of_this_and_last_year_only():
+    day = date(2026, 11, 29)
+    m = _member()
+    for name, when, hours in (("neu", date(2026, 3, 1), 3.5), ("neu2", date(2026, 7, 1), 1.0),
+                              ("alt", date(2025, 12, 31), 2.0), ("älter", date(2024, 5, 1), 8.0),
+                              ("ohne Datum", None, 4.0), ("ohne Stunden", date(2026, 1, 1), None)):
+        ms.add_history(m.id, {"tournament_name": name, "date": when, "hours": hours})
+    assert ms.helper_hours(m.id, day) == {2026: 4.5, 2025: 2.0}
+    assert list(ms.helper_hours(m.id, day)) == [2026, 2025]                 # current year first
+    assert ms.helper_hours(_member(member_number="2", first_name="Leer").id, day) == {
+        2026: 0.0, 2025: 0.0}

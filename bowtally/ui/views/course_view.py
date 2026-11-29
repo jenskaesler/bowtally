@@ -402,6 +402,7 @@ class CoursePage(QTabWidget):
         self.setDocumentMode(True)
         self.addTab(CourseView(), "Ziele")
         self.addTab(CourseMaterialView(), "Material")
+        theme.bind_tab_icons(self, ["target", "layers"])
 
     def set_tournament(self, t):
         self.currentWidget().set_tournament(t)

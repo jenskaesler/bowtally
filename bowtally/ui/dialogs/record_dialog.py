@@ -85,6 +85,16 @@ class RecordDialog(QDialog):
         lay.addWidget(sep)
         lay.addLayout(self._footer_layout)
 
+    def set_header(self, card: QWidget, grow_default: bool = True) -> None:
+        """Profile card above the form or tabs, fixed (not scrolled), below a read-only hint.
+        Call right after super().__init__(). The default height of the dialog grows by the card
+        (default sizes were chosen without it) unless `grow_default` is off."""
+        lay = self.layout()
+        lay.insertWidget(lay.indexOf(self._scroll), card)
+        if grow_default:
+            width, height = getattr(self, "_default_size", (560, 0))
+            self._default_size = (width, height + card.sizeHint().height() + lay.spacing())
+
     @property
     def _size_name(self) -> str:
         """Key of the saved size; a subclass sets a new name to make a new default size apply."""
