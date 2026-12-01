@@ -124,10 +124,10 @@ class HelperDialog(RecordDialog):
         values = self.form.values()
         try:
             with busy():
-                if self._record is None:
+                if self._record_id is None:
                     result = hs.create_manual(self._tournament_id, values)
                 else:
-                    result = hs.update_assignment(self._record.id, values)
+                    result = hs.update_assignment(self._record_id, values)
             self.saved_id = result.id
             self.saved_name = hs.display_contact(result)[0]
         except Exception as exc:

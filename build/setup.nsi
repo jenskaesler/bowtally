@@ -202,23 +202,23 @@ Function .onInit
     ; DB Migration sicherstellen (alle fehlenden Migrationen ausführen)
     ; -------------------------------------------------------
     ; Pfad zur Users-Datenbank ermitteln (Roaming-AppData)
-    Push $APPDATA
-    Pop $R0
-    StrCpy $R0 "$R0\\BowTally\\bowtally.db"
+    StrCpy $R0 "$APPDATA\BowTally\bowtally.db"
 
-    ; Python-Interpreter aus dem PyInstaller-Bundle nutzen
-    ; (PyInstaller legt python.exe nach _internal\python.exe)
-    Push "$INSTDIR\_internal\python.exe"
-    Push $R0
-    ; Skript-String zusammenbauen
-    StrCpy $R1 "from bowtally.database.engine import init_database; from bowtally import config; config.DB_PATH=\`$R0\`; init_database()"
-    ; Skript ausführen
-    ExecWait 'cmd /c cd /d "$INSTDIR" & & $1 -c "$R1"'
-
-    ${IfNot} ${RunningX64}
-        MessageBox MB_ICONSTOP "$(ERR_NO_64BIT)"
-        Abort
-    ${EndIf}
+    ; Migrationsskript in eine temporäre Datei schreiben und mit dem
+    ; gebündelten Python ausführen (robuster als ein -c Einzeiler mit
+    ; Zeilenumbrüchen und Quotes). sqlalchemy.url wird explizit auf die
+    ; echte Nutzer-Datenbank gesetzt, statt den Default aus alembic.ini
+    ; (sqlite:///bowtally_dev.db) zu verwenden.
+    FileOpen $R2 "$TEMP\bowtally_migrate.py" w
+    FileWrite $R2 "from alembic import command$\r$\n"
+    FileWrite $R2 "from alembic.config import Config$\r$\n"
+    FileWrite $R2 "cfg = Config(r'$INSTDIR\_internal\bowtally\database\alembic.ini')$\r$\n"
+    FileWrite $R2 "cfg.set_main_option('script_location', r'$INSTDIR\_internal\bowtally\database\migrations')$\r$\n"
+    FileWrite $R2 "cfg.set_main_option('sqlalchemy.url', 'sqlite:///' + r'$R0'.replace(chr(92), '/'))$\r$\n"
+    FileWrite $R2 "command.upgrade(cfg, 'head')$\r$\n"
+    FileClose $R2
+    ExecWait '"$INSTDIR\_internal\python.exe" "$TEMP\bowtally_migrate.py"'
+    Delete "$TEMP\bowtally_migrate.py"
     SetRegView 64
 FunctionEnd
 

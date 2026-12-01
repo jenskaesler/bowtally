@@ -51,7 +51,7 @@ class ScheduleGroupDialog(RecordDialog):
             "estimated_duration_min": int(vals["estimated_duration_min"]) or None,
         }
         try:
-            g = cs.save_group(data, self._record.id if self._record else None,
+            g = cs.save_group(data, self._record_id,
                               context.tournament_id)
         except Exception as exc:
             show_error(self, exc, "Gruppe konnte nicht gespeichert werden")

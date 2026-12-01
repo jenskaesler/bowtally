@@ -48,8 +48,8 @@ class SideDrawer(QFrame):
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.scroll.setWidget(body)
 
-        self.cancel_btn = button("Abbrechen", self.request_close,
-                                 tooltip="Änderungen verwerfen und schließen (Esc)")
+        self.cancel_btn = button("Schließen", self.request_close,
+                                 tooltip="Schließen (Esc)")
         self.save_btn = button("Speichern", self.saveRequested.emit, "primary",
                                "Speichern (Enter oder Strg+S)")
         footer = QWidget(objectName="drawerFooter")
@@ -90,9 +90,7 @@ class SideDrawer(QFrame):
         self.title.setText(title)
         self._read_only = read_only
         self.form.set_read_only(read_only)
-        self.save_btn.setEnabled(not read_only)
         self.save_btn.setToolTip(read_only_hint if read_only else "Speichern (Enter oder Strg+S)")
-        self.cancel_btn.setText("Abbrechen")
         self._baseline = self.form.snapshot()
         self._update_dirty()
         self.scroll.verticalScrollBar().setValue(0)
@@ -104,7 +102,9 @@ class SideDrawer(QFrame):
         self.form.focus_first()
 
     def _update_dirty(self):
-        mark_dirty(self.save_btn, self.is_dirty())
+        dirty = self.is_dirty()
+        mark_dirty(self.save_btn, dirty)
+        self.save_btn.setEnabled(dirty and not self._read_only)
 
     def is_dirty(self) -> bool:
         return not self._read_only and self._baseline is not None \
@@ -131,10 +131,10 @@ class SideDrawer(QFrame):
         self.closed.emit()
 
     def mark_saved(self) -> None:
-        """After a successful save: no dirty prompt, then close."""
+        """After a successful save: reset the dirty baseline, stay open. Close via
+        the "Schließen" button (request_close/close_now)."""
         self._baseline = self.form.snapshot()
         self._update_dirty()
-        self.close_now()
 
     def _animate(self, end: int):
         self._anim.stop()

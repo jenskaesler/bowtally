@@ -106,7 +106,7 @@ def table_key(title: str) -> str:
 class ListView(QWidget):
     def __init__(self, title: str, headers: list, empty: EmptyState,
                  form: Form | None = None, search_placeholder: str = "",
-                 multi_select: bool = False, sortable: bool = True, reorderable: bool = False,
+                 multi_select: bool = True, sortable: bool = True, reorderable: bool = False,
                  parent=None, table_key_: str | None = None):
         """headers: labels or Column objects (see DataTable); every list view gets
         configurable columns, stored under `table_key_` (default: derived from the title)."""

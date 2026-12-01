@@ -201,7 +201,7 @@ class ScoreSheetTemplateDialog(RecordDialog):
             "column_config": self._columns,
         }
         try:
-            t = sss.save_template(data, self._record.id if self._record else None)
+            t = sss.save_template(data, self._record_id)
         except Exception as exc:
             show_error(self, exc, "Vorlage konnte nicht gespeichert werden")
             return False

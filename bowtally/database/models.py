@@ -76,6 +76,8 @@ class ClubProfile(Base):
     treasurer_email: Mapped[str | None] = mapped_column(Text)
     sports_dir_phone: Mapped[str | None] = mapped_column(Text)
     sports_dir_email: Mapped[str | None] = mapped_column(Text)
+    secretary_phone: Mapped[str | None] = mapped_column(Text)
+    secretary_email: Mapped[str | None] = mapped_column(Text)
     bow_ref_phone: Mapped[str | None] = mapped_column(Text)
     bow_ref_email: Mapped[str | None] = mapped_column(Text)
     membership_type: Mapped[str | None] = mapped_column(Text)  # z. B. "Vollmitglied", "Fördermitglied"
@@ -450,6 +452,22 @@ class FeeGroup(Base):
                                           server_default="0")
     interval: Mapped[str | None] = mapped_column(Text)        # jährlich | ... (suggestion)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    membership_type_id: Mapped[int | None] = mapped_column(Integer,
+          ForeignKey("membership_types.id"), nullable=True)
+
+
+class MembershipType(Base):
+    """Membership type / category maintained in the settings."""
+    __tablename__ = "membership_types"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=True, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=True, default=0, server_default="0")
+
+    def __repr__(self) -> str:
+        return f"MembershipType(name={self.name!r}, is_active={self.is_active})"
 
 
 class MemberPayment(Base):

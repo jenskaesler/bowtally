@@ -178,7 +178,8 @@ class SettingsDialog(QDialog):
         ("VEREINSVERWALTUNG",  [("club", "Vereinsprofil"),
                                  ("contacts", "Vereinsvorstand"),
                                  ("bank", "Bankdaten"),
-                                 ("fee_groups", "Beitragsgruppen")]),
+                                 ("fee_groups", "Beitragsgruppen"),
+                                 ("membership_types", "Mitgliedschaftsarten")]),
         ("TURNIERVERWALTUNG",  [("behavior", "Allgemein"),
                                  ("print", "Textvorlagen"),
                                  ("email", "E-Mail-Vorlagen"),
@@ -1172,7 +1173,7 @@ class SettingsDialog(QDialog):
         t.setAlternatingRowColors(True)
         t.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         t.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        t.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        t.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
         t.horizontalHeader().setStretchLastSection(True)
         t.itemDoubleClicked.connect(lambda _i: self._edit_fee_group())
         box_lay.addWidget(t, 1)
@@ -1187,13 +1188,14 @@ class SettingsDialog(QDialog):
         return page
 
     def _reload_fee_groups(self):
-        groups = ms.list_fee_groups()
+        groups = ms.list_fee_groups_with_type()
         t = self._fee_group_table
         t.setRowCount(len(groups))
         self._fee_groups = {g.id: g for g in groups}
         for row, g in enumerate(groups):
+            mtype_name = g.membership_type.name if g.membership_type else "-"
             for col, text in enumerate([g.name, f"{float(g.amount):.2f} €".replace(".", ","),
-                                        g.interval or "–"]):
+                                        f"{g.interval or '–'} ({mtype_name})"]):
                 item = QTableWidgetItem(text)
                 item.setData(Qt.ItemDataRole.UserRole, g.id)
                 if col == 1:
@@ -1223,9 +1225,12 @@ class SettingsDialog(QDialog):
         form.set_values({"name": group.name if group else "",
                          "amount": float(group.amount) if group else 0.0,
                          "interval": group.interval if group else None})
+        baseline = form.snapshot()
         buttons = QHBoxLayout()
         buttons.addStretch()
         save = button("Speichern", None, "primary")
+        save.setEnabled(False)
+        form.changed.connect(lambda: save.setEnabled(form.snapshot() != baseline))
         save.clicked.connect(lambda: dialog.accept() if form.validate() else None)
         buttons.addWidget(save)
         buttons.addWidget(button("Abbrechen", dialog.reject))

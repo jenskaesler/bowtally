@@ -74,7 +74,7 @@ class BowClassDialog(RecordDialog):
     def _do_save(self) -> bool:
         try:
             bc = md.save_bow_class(self.form.values(),
-                                   self._record.id if self._record else None)
+                                   self._record_id)
         except Exception as exc:
             show_error(self, exc, "Bogenklasse konnte nicht gespeichert werden")
             return False

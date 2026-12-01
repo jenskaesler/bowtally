@@ -562,7 +562,7 @@ class MemberDialog(RecordDialog):
         t.setAlternatingRowColors(True)
         t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         t.horizontalHeader().setStretchLastSection(True)
         t.horizontalHeader().setDefaultAlignment(_HEADER_ALIGN)
         t.setItemDelegateForColumn(2, ChipDelegate(t))
@@ -677,7 +677,7 @@ class MemberDialog(RecordDialog):
         t.setAlternatingRowColors(True)
         t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         t.horizontalHeader().setStretchLastSection(True)
         t.horizontalHeader().setDefaultAlignment(_HEADER_ALIGN)
         t.itemSelectionChanged.connect(self._update_function_buttons)
@@ -765,7 +765,7 @@ class MemberDialog(RecordDialog):
         t.setAlternatingRowColors(True)
         t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         t.horizontalHeader().setStretchLastSection(True)
         t.horizontalHeader().setDefaultAlignment(_HEADER_ALIGN)
         t.itemSelectionChanged.connect(self._update_history_buttons)
@@ -858,7 +858,8 @@ class MemberDialog(RecordDialog):
                 self._tabs.setCurrentWidget(self._form_pages[form])
                 return
         if self._do_save():
-            self.accept()
+            self._baseline = self._snapshot()
+            self._update_dirty()
 
     def _do_save(self) -> bool:
         values = self._values()
@@ -875,8 +876,8 @@ class MemberDialog(RecordDialog):
             return False
         try:
             with busy():
-                member = (ms.create_member(values) if self._record is None
-                          else ms.update_member(self._record.id, values))
+                member = (ms.create_member(values) if self._record_id is None
+                          else ms.update_member(self._record_id, values))
         except Exception as exc:
             show_error(self, exc, "Mitglied konnte nicht gespeichert werden")
             return False

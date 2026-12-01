@@ -83,11 +83,14 @@ class _RepairDialog(RecordDialog):
 
     def _do_save(self) -> bool:
         values = {**self.form.values(), "invoice_file_id": self._invoice.currentData()}
+        repair_id = self.saved_id if self.saved_id is not None else (
+            self._repair.id if self._repair else None)
         try:
-            inv.save_repair(values, self._repair.id if self._repair else None, self._item_id)
+            repair = inv.save_repair(values, repair_id, self._item_id)
         except Exception as exc:
             show_error(self, exc, "Instandhaltung konnte nicht gespeichert werden")
             return False
+        self.saved_id = repair.id
         return True
 
 
@@ -220,7 +223,7 @@ class InventoryItemDialog(RecordDialog):
         t.setAlternatingRowColors(True)
         t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         t.horizontalHeader().setStretchLastSection(True)
         t.horizontalHeader().setDefaultAlignment(_HEADER_ALIGN)
         t.itemSelectionChanged.connect(self._update_repair_buttons)
@@ -305,7 +308,7 @@ class InventoryItemDialog(RecordDialog):
                   "category_id": self._category.currentData()}   # form value is text without categories
         try:
             with busy():
-                item = inv.save_item(values, self._record.id if self._record else None)
+                item = inv.save_item(values, self._record_id)
         except Exception as exc:
             show_error(self, exc, "Artikel konnte nicht gespeichert werden")
             return False

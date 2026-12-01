@@ -127,6 +127,7 @@ class FeesView(ListView):
         except Exception as exc:
             show_error(self, exc, "Startgebühr konnte nicht gespeichert werden")
             return
+        self._editing_id = fee.id      # drawer stays open: a repeat save must update, not duplicate
         self.drawer.mark_saved()
         Toast.show(self, f"Startgebühr „{fee.name}“ gespeichert", Toast.SUCCESS)
         self.refresh()

@@ -167,7 +167,7 @@ class ArcherDialog(RecordDialog):
             t.setWordWrap(False)
             t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
             t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-            t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+            t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
             h = t.horizontalHeader()
             h.setHighlightSections(False)
             h.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
@@ -191,7 +191,7 @@ class ArcherDialog(RecordDialog):
         try:
             with busy():
                 archer = md.save_archer({**self.form.values(), **self.notes_form.values()},
-                                        self._record.id if self._record else None)
+                                        self._record_id)
         except Exception as exc:
             show_error(self, exc, "Schütze konnte nicht gespeichert werden")
             return False

@@ -164,7 +164,7 @@ class DataTable(QWidget):
     reordered = Signal(list)                     # all ids in new order
 
     def __init__(self, headers: list, empty: EmptyState | None = None,
-                 multi_select: bool = False, sortable: bool = True, reorderable: bool = False,
+                 multi_select: bool = True, sortable: bool = True, reorderable: bool = False,
                  parent=None, table_key: str | None = None):
         """headers: labels or Column objects. With `table_key` the user can show optional
         columns (header right-click) and move columns; both are kept in QSettings."""

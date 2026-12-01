@@ -103,7 +103,7 @@ class CourseTargetDialog(RecordDialog):
             "helper_note": vals["helper_note"],
         }
         try:
-            t = cs.save_target(data, self._record.id if self._record else None,
+            t = cs.save_target(data, self._record_id,
                                context.tournament_id)
         except Exception as exc:
             show_error(self, exc, "Ziel konnte nicht gespeichert werden")
@@ -280,7 +280,7 @@ class CourseItemDialog(RecordDialog):
         data.update({"name": vals["name"], "unit_price": vals["unit_price"]} if self._one_off
                     else {"inventory_item_id": vals["inventory_item_id"]})
         try:
-            item = cs.save_course_item(data, self._record.id if self._record else None,
+            item = cs.save_course_item(data, self._record_id,
                                        context.tournament_id)
         except Exception as exc:
             show_error(self, exc, "Posten konnte nicht gespeichert werden")

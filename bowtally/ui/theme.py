@@ -642,16 +642,21 @@ ICONS = {
 
 
 def pixmap(name: str, color: str, size: int = 20) -> QPixmap:
-    body = ICONS[name].replace("{c}", color)
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
-           f'stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
-           f'stroke-linejoin="round">{body}</svg>')
+    body = ICONS.get(name, "").replace("{c}", color)
+    if not body:
+        # Fallback: a simple rectangle with the given color when the icon name is unknown.
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+               f'stroke="{color}" stroke-width="1.8">{body}</svg>')
+    else:
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+               f'stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
+               f'stroke-linejoin="round">{body}</svg>')
     scale = 3   # render at 3x, Qt scales down crisply on any DPI
     pix = QPixmap(size * scale, size * scale)
     pix.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pix)
     QSvgRenderer(QByteArray(svg.encode())).render(painter, QRectF(0, 0, size * scale,
-                                                                  size * scale))
+                                                                 size * scale))
     painter.end()
     pix.setDevicePixelRatio(scale)
     return pix
@@ -681,7 +686,9 @@ def bind_tab_icons(tabs, names: list[str]) -> None:
 
 def icon(name: str, color: str | None = None, selected_color: str | None = None) -> QIcon:
     t = current()
+    # Use .get() with fallback so that icons missing from the frozen theme
+    # (e.g. "eye-off" in older builds) do not raise KeyError.
     ic = QIcon()
-    ic.addPixmap(pixmap(name, color or t["text2"]), QIcon.Mode.Normal)
-    ic.addPixmap(pixmap(name, selected_color or t["primary"]), QIcon.Mode.Selected)
+    ic.addPixmap(pixmap(name, color or t.get("text2", "#212121")), QIcon.Mode.Normal)
+    ic.addPixmap(pixmap(name, selected_color or t.get("primary", "#ffffff")), QIcon.Mode.Selected)
     return ic

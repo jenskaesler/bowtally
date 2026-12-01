@@ -25,7 +25,8 @@ def _enable_sqlite_fk(dbapi_conn, _record):
 def init_database(db_url: str | None = None) -> sessionmaker:
     """Create dirs, run Alembic to head, seed if empty. Returns the session factory."""
     global SessionFactory
-    db_url = db_url or config.DB_URL
+    if db_url is None:
+        db_url = f"sqlite:///{config.DB_PATH.as_posix()}"
     config.APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
     config.PDF_TEMP_DIR.mkdir(parents=True, exist_ok=True)
 

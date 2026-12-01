@@ -30,31 +30,24 @@ DATE_FMT = "dd.MM.yyyy"
 
 class PasswordField(QLineEdit):
     """Line edit with an inline eye icon button to toggle password visibility."""
-    TOGGLE_ICON_ON = QIcon(theme.pixmap("eye", theme.current()["text2"], 14))
-    TOGGLE_ICON_OFF = QIcon(theme.pixmap("eye_off", theme.current()["text2"], 14))
-
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setEchoMode(QLineEdit.EchoMode.Password)
-        self._toggle_action = self.addAction(self.TOGGLE_ICON_ON, QLineEdit.ActionPosition.TrailingPosition)
-        self._toggle_action.setToolTip("Passwort anzeigen")
+        # _toggle_action must exist before setEchoMode() runs, since setEchoMode()
+        # is overridden below and reads it.
+        self._toggle_action = self.addAction(QIcon(), QLineEdit.ActionPosition.TrailingPosition)
         self._toggle_action.triggered.connect(self._on_toggle)
+        self.setEchoMode(QLineEdit.EchoMode.Password)
 
     def _on_toggle(self):
         on = self.echoMode() == QLineEdit.EchoMode.Password
         self.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password)
-        self._toggle_action.setIcon(self.TOGGLE_ICON_OFF if on else self.TOGGLE_ICON_ON)
-        self._toggle_action.setToolTip("Passwort verbergen" if on else "Passwort anzeigen")
 
     def setEchoMode(self, mode: QLineEdit.EchoMode) -> None:
         super().setEchoMode(mode)
-        # Update icon based on current mode
         on = mode == QLineEdit.EchoMode.Password
-        self._toggle_action.setIcon(self.TOGGLE_ICON_OFF if on else self.TOGGLE_ICON_ON)
-        self._toggle_action.setToolTip("Passwort verbergen" if on else "Passwort anzeigen")
-
-    def _update_icon(self):
-        self._cal_action.setIcon(QIcon(theme.pixmap("calendar", theme.current()["text2"], 16)))
+        color = theme.current().get("text2", "#212121")
+        self._toggle_action.setIcon(QIcon(theme.pixmap("eye" if on else "eye-off", color, 14)))
+        self._toggle_action.setToolTip("Passwort anzeigen" if on else "Passwort verbergen")
 
     def setReadOnly(self, read_only: bool) -> None:       # noqa: N802 (Qt API)
         """Read-only also closes the calendar button, which would otherwise still set a date."""
@@ -235,6 +228,112 @@ class TimeField(QLineEdit):
         super().focusInEvent(event)
         QTimer.singleShot(0, self._cursor_to_start_if_blank)
 
+
+
+
+class DateField(QLineEdit):
+    """Date in TT.MM.JJJJ, typed directly into the pre-formatted mask __.__.____.
+    field_value() is a QDate or None (blank)."""
+
+    def __init__(self, parent=None, allow_empty: bool = True):
+        super().__init__(parent)
+        self.allow_empty = allow_empty
+        self.setInputMask('99.99.9999;_')
+        self._last = QDate()
+        self.editingFinished.connect(self._on_finished)
+        self._calendar = None
+
+    def _digits(self) -> str:
+        return ''.join(ch for ch in self.text() if ch.isdigit() or ch == '.')
+
+    def is_blank(self) -> bool:
+        return not self._digits()
+
+    def _parsed(self) -> QDate | None:
+        t = QDate.fromString(self.text(), 'dd.MM.yyyy')
+        return t if t.isValid() and len(self._digits()) == 8 else None
+
+    def input_error(self) -> str | None:
+        if self.is_blank() and self.allow_empty:
+            return None
+        if self._parsed() is None:
+            return 'Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben'
+        return None
+
+    def time(self) -> QDate:
+        t = self._parsed()
+        return t if t is not None else self._last
+
+    def setTime(self, t) -> None:
+        if isinstance(t, QDate):
+            d = t
+        elif t is None:
+            d = QDate()
+        else:
+            d = QDate.fromString(str(t), 'dd.MM.yyyy')
+        if d.isValid():
+            self._last = d
+            self.setText(d.toString('dd.MM.yyyy'))
+        else:
+            self.clear()
+
+    def set_date(self, d) -> None:
+        self.setTime(d)
+
+    def field_value(self) -> QDate | None:
+        d = self._parsed()
+        return None if d is None and not self.allow_empty else d
+
+    def set_field_value(self, value) -> None:
+        self.set_date(value)
+
+    def _on_finished(self):
+        if not self.allow_empty and self._parsed() is None and self._last.isValid():
+            self.set_date(self._last)
+
+    def show_calendar(self):
+        if not self.isEnabled() or self.isReadOnly():
+            return
+        from PySide6.QtWidgets import QCalendarWidget
+        from PySide6.QtCore import Qt, QDate
+        cal = QCalendarWidget()
+        cal.setWindowFlags(Qt.WindowType.Popup)
+        cal.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        cal.setGridVisible(False)
+        cal.setFirstDayOfWeek(Qt.DayOfWeek.Monday)
+        current = self._parsed()
+        if current is not None:
+            cal.setSelectedDate(current)
+        else:
+            today = QDate.currentDate()
+            cal.setSelectedDate(today)
+            cal.setCurrentPage(today.year(), today.month())
+        cal.clicked.connect(lambda d: self._pick(cal, d))
+        cal.activated.connect(lambda d: self._pick(cal, d))
+        cal.adjustSize()
+        pos = self.mapToGlobal(self.rect().bottomLeft())
+        screen = self.screen().availableGeometry() if self.screen() else None
+        if screen is not None:
+            if pos.x() + cal.width() > screen.right():
+                pos.setX(max(screen.left(), screen.right() - cal.width()))
+            if pos.y() + cal.height() > screen.bottom():
+                pos.setY(self.mapToGlobal(self.rect().topLeft()).y() - cal.height())
+        cal.move(pos)
+        cal.show()
+        self._calendar = cal
+
+    def _pick(self, cal, d: QDate):
+        self.set_date(d)
+        cal.close()
+        self._calendar = None
+        self.editingFinished.emit()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_F4 or (event.key() == Qt.Key.Key_Down
+                                            and event.modifiers() & Qt.KeyboardModifier.AltModifier):
+            self.show_calendar()
+            return
+        super().keyPressEvent(event)
 
 MIN_EURO_DIGITS = 2      # standard mask __,__ €; it grows while more euro digits are typed
 

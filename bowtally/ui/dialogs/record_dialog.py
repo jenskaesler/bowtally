@@ -40,6 +40,7 @@ class RecordDialog(QDialog):
         self._read_only = read_only
         self._baseline: tuple = ()
         self._dirty_wired = False
+        self.saved_id = None    # set by _do_save(); also used by _record_id to update (not duplicate) on re-save
 
         self.form = Form(label_width=SETTINGS_LABEL_W, combo_width=SETTINGS_COMBO_W)
 
@@ -65,13 +66,13 @@ class RecordDialog(QDialog):
         sep.setObjectName("separator")
 
         self._save_btn = button("Speichern", self._on_save, "primary")
-        self._save_btn.setEnabled(not read_only)
-        cancel_btn = button("Abbrechen", self._on_cancel)
+        self._save_btn.setEnabled(False)
+        close_btn = button("Schließen", self._on_close)
 
         self._footer_layout = QHBoxLayout()
         self._footer_layout.addStretch()
         self._footer_layout.addWidget(self._save_btn)
-        self._footer_layout.addWidget(cancel_btn)
+        self._footer_layout.addWidget(close_btn)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 16, 16, 16)
@@ -131,8 +132,21 @@ class RecordDialog(QDialog):
                 form.changed.connect(self._update_dirty)
         self._update_dirty()
 
+    @property
+    def _record_id(self):
+        """Id to save against: the id from a previous save in this session, else the
+        original record's id (None for a brand-new record). Use this instead of
+        `self._record.id if self._record else None` in _do_save() so that saving again
+        after the form stayed open updates the same record instead of creating a duplicate."""
+        if self.saved_id is not None:
+            return self.saved_id
+        record = getattr(self, "_record", None)
+        return record.id if record is not None else None
+
     def _update_dirty(self):
-        mark_dirty(self._save_btn, self._is_dirty())
+        dirty = self._is_dirty()
+        mark_dirty(self._save_btn, dirty)
+        self._save_btn.setEnabled(dirty and not self._read_only)
 
     def done(self, result):
         s = QSettings("BowTally", "BowTally")
@@ -159,13 +173,15 @@ class RecordDialog(QDialog):
         if not self.form.validate():
             return
         if self._do_save():
-            self.accept()
+            # Stays open: reset the dirty baseline to the just-saved state instead of closing.
+            self._baseline = self.form.snapshot()
+            self._update_dirty()
 
-    def _on_cancel(self):
+    def _on_close(self):
         if self._is_dirty() and not ConfirmDialog.ask(
                 self, _DISCARD_TITLE, _DISCARD_TEXT, "Verwerfen", destructive=False):
             return
-        self.reject()
+        self.accept() if self.saved_id is not None else self.reject()
 
     def closeEvent(self, event):
         if self._is_dirty() and not ConfirmDialog.ask(
@@ -176,7 +192,12 @@ class RecordDialog(QDialog):
         key = f"dialogs/{self._size_name}"
         s.setValue(f"{key}/width", self.width())
         s.setValue(f"{key}/height", self.height())
-        super().closeEvent(event)
+        # Closing via the window's X button (not the Schließen button) must still report
+        # whether something was saved, like _on_close() does, so callers checking
+        # `dlg.exec() and dlg.saved_id` keep working regardless of how the dialog closed.
+        self.setResult(QDialog.DialogCode.Accepted if self.saved_id is not None
+                       else QDialog.DialogCode.Rejected)
+        event.accept()
 
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -185,6 +206,6 @@ class RecordDialog(QDialog):
                     self._on_save()
                 return
         elif event.key() == Qt.Key.Key_Escape:
-            self._on_cancel()
+            self._on_close()
             return
         super().keyPressEvent(event)

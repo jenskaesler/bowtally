@@ -58,7 +58,7 @@ class ZoneEditor(QWidget):
         t.verticalHeader().setDefaultSectionSize(ROW_HEIGHT + 6)
         t.setShowGrid(False)
         t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         t.setDragEnabled(True)
         t.setAcceptDrops(True)
         t.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
@@ -309,7 +309,7 @@ class ScoringRuleDialog(RecordDialog):
             (self._record.tracked_specials or []) if self._record else None,
             self._record.rules_json if self._record else None))
         try:
-            rule = sc.save_rule(data, self._record.id if self._record else None)
+            rule = sc.save_rule(data, self._record_id)
         except Exception as exc:
             show_error(self, exc, "Regelwerk konnte nicht gespeichert werden")
             return False

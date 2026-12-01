@@ -82,7 +82,7 @@ class AnnouncementLinkDialog(RecordDialog):
 
     def _do_save(self) -> bool:
         try:
-            link = als.save_link(self.form.values(), self._record.id if self._record else None,
+            link = als.save_link(self.form.values(), self._record_id,
                                  self._tournament_id)
         except Exception as exc:
             show_error(self, exc, "Link konnte nicht gespeichert werden")

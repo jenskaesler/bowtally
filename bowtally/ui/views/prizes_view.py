@@ -69,7 +69,7 @@ class PrizeDialog(RecordDialog):
             "bow_class_id": self._class_combo.currentData(),
         }
         try:
-            p = ps.save_prize(data, self._record.id if self._record else None,
+            p = ps.save_prize(data, self._record_id,
                               self._tournament_id)
         except Exception as exc:
             show_error(self, exc, "Preis konnte nicht gespeichert werden")

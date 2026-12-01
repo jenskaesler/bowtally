@@ -35,11 +35,20 @@ class ShootOffDialog(QDialog):
             lay.addWidget(box)
         buttons = QHBoxLayout()
         buttons.addStretch()
-        save = button("Speichern", self.save, "primary")
-        save.setEnabled(bool(groups))
-        buttons.addWidget(save)
-        buttons.addWidget(button("Abbrechen", self.reject))
+        self.save_btn = button("Speichern", self.save, "primary")
+        self.save_btn.setEnabled(False)
+        buttons.addWidget(self.save_btn)
+        buttons.addWidget(button("Schließen", self.accept))
         lay.addLayout(buttons)
+        self._baseline = self._snapshot()
+        for spin in self.spins.values():
+            spin.valueChanged.connect(self._update_dirty)
+
+    def _snapshot(self) -> tuple:
+        return tuple(s.value() for s in self.spins.values())
+
+    def _update_dirty(self) -> None:
+        self.save_btn.setEnabled(self._snapshot() != self._baseline)
 
     def save(self) -> bool:
         try:
@@ -48,5 +57,6 @@ class ShootOffDialog(QDialog):
         except Exception as exc:
             show_error(self, exc, "Stechen konnte nicht gespeichert werden")
             return False
-        self.accept()
+        self._baseline = self._snapshot()      # stays open; close via "Schließen"
+        self._update_dirty()
         return True
