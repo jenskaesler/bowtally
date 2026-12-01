@@ -198,6 +198,27 @@ Function .onInit
         MessageBox MB_ICONSTOP "$(ERR_NO_64BIT)"
         Abort
     ${EndIf}
+    ; -------------------------------------------------------
+    ; DB Migration sicherstellen (alle fehlenden Migrationen ausführen)
+    ; -------------------------------------------------------
+    ; Pfad zur Users-Datenbank ermitteln (Roaming-AppData)
+    Push $APPDATA
+    Pop $R0
+    StrCpy $R0 "$R0\\BowTally\\bowtally.db"
+
+    ; Python-Interpreter aus dem PyInstaller-Bundle nutzen
+    ; (PyInstaller legt python.exe nach _internal\python.exe)
+    Push "$INSTDIR\_internal\python.exe"
+    Push $R0
+    ; Skript-String zusammenbauen
+    StrCpy $R1 "from bowtally.database.engine import init_database; from bowtally import config; config.DB_PATH=\`$R0\`; init_database()"
+    ; Skript ausführen
+    ExecWait 'cmd /c cd /d "$INSTDIR" & & $1 -c "$R1"'
+
+    ${IfNot} ${RunningX64}
+        MessageBox MB_ICONSTOP "$(ERR_NO_64BIT)"
+        Abort
+    ${EndIf}
     SetRegView 64
 FunctionEnd
 
