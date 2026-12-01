@@ -4,9 +4,21 @@ Alle nennenswerten Änderungen an BowTally. Format nach
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach
 dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 
-## [Unveröffentlicht]
+## [2026.12.0] – 2026-12-01
 
-## [2026.11.9] – 2026-11-29
+### Hinzugefügt
+- **📝 Text-Formatierung** — ~~Durchgestrichen~~ wurde durch `__unterstrichen__` ersetzt; die Formatierung erscheint nun als `<u>` in PDF/HTML, in WhatsApp als plain‑text `(u)`. Die Markdown‑Toolbar‑Schaltfläche wurde von `S` (Durchgestrichen) zu `U` (Unterstrichen) umgestellt.
+- **📋 Member‑Dialog** — Die beiden Rollen‑Checkboxen *Funktion* und *Helfer* steuern nun je einen eigenen Bereich im Tab „Funktionen und Helfer“. Wird keine Rolle gesetzt, werden die Bereiche und der Tab selbst ausgeblendet; setzt man eine Rolle, erscheint nur der entsprechende Bereich. Die Tab‑Schaltflächen werden jeweils aktiviert/deaktiviert und zeigen passende Tooltips.
+- **📊 Inventur‑Dialog** — Das Feld „Gesamtpreis“ wird rechtsbündig formatiert.
+- **📧 Mail‑ und WhatsApp‑Templates** — Das Platzhalter‑ `{logo}` wird nun im HTML‑E‑Mail‑Body unter der Signatur als Vereins‑Logo‑Abbildung dargestellt; in WhatsApp‑Nachrichten entspricht es leer, da WhatsApp keine Bilder im Textfeld zeigen kann.
+- **👥 Vereinsvorstand & Beitragsgruppe** — In den Einstellungen steht nun ein weiteres Vorstands‑Feld für *Schriftführer/in* bereit (neben 1. und 2. Vorsitzender, Kassenwart). Zudem können Mitgliedsarten und Beitragsgruppen nun zueinander in Beziehung gesetzt werden; eine Mitgliedschaft kann mehreren Ämtern gleichzeitig besetzt werden.
+- **🔐 Passwort-Sichtbarkeit in Einstellungen** — In allen Passwort-Feldern der Einstellungen steht nun ein Auge-Icon am rechten Rand; darüber hinaus kann das Passwort per Klick ein- und ausgeblendet werden. Die separate "Anzeigen"-Check‑Box in den Backup‑Einstellungen wurde dadurch überflüssig und entfernt.
+
+### Geändert
+
+### Geändert
+
+### Geändert
 
 ### Geändert
 

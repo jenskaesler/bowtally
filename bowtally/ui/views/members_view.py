@@ -528,13 +528,14 @@ class MemberDialog(RecordDialog):
             self._field("consent_date").set_value(date.today() if on else None)
 
     def _set_helper_box(self, on: bool):
-        """The helper history stays in view; its buttons are live with "Helfer"."""
         self._helper_on = bool(on)
+        self._update_roles_visibility()
         if self._record is not None:
             self._update_history_buttons()
 
     def _set_function_box(self, on: bool):
         self._function_on = bool(on)
+        self._update_roles_visibility()
         if self._record is not None:
             self._update_function_buttons()
 
@@ -634,19 +635,28 @@ class MemberDialog(RecordDialog):
 
     # ---------------------------------------------------------------- functions + helper history
     def _build_roles_tab(self) -> QWidget:
-        """One tab, two boxes: functions on top, helper history below."""
-        page = QWidget()
+        """One tab, two boxes: functions on top, helper history below. Each box, and the tab
+        itself, only shows while its role checkbox (Stammdaten → Rollen) is on."""
+        self._roles_page = page = QWidget()
         lay = QVBoxLayout(page)
         lay.setContentsMargins(0, 8, 0, 0)
         lay.setSpacing(10)
-        for title, content in (("Funktionen", self._build_functions()),
-                               ("Helferhistorie", self._build_history())):
-            box = QGroupBox(title)
+        self._fn_box = QGroupBox("Funktionen")
+        self._hist_box = QGroupBox("Helferhistorie")
+        for box, content in ((self._fn_box, self._build_functions()),
+                            (self._hist_box, self._build_history())):
             box_lay = QVBoxLayout(box)
             box_lay.setContentsMargins(12, 10, 12, 10)
             box_lay.addWidget(content)
             lay.addWidget(box, 1)
         return page
+
+    def _update_roles_visibility(self):
+        self._fn_box.setVisible(self._function_on)
+        self._hist_box.setVisible(self._helper_on)
+        idx = self._tabs.indexOf(self._roles_page)
+        if idx >= 0:
+            self._tabs.setTabVisible(idx, self._function_on or self._helper_on)
 
     # ---------------------------------------------------------------- functions (club offices)
     def _build_functions(self) -> QWidget:

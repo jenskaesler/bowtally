@@ -88,7 +88,7 @@ diese Hilfe (<code>F1</code>).</p>
 (Einleitung, Hinweise zum Parcours, wichtige Hinweise, Abschlusstext), die Textvorlagen,
 Turnierregeln und Teilnahmebedingungen, die E-Mail- und WhatsApp-Vorlagen sowie die
 Turnier-Notizen – haben im oberen Rand des Feldes eine Leiste mit <b>F</b> (fett, Strg+B),
-<i>K</i> (kursiv, Strg+I), <s>S</s> (durchgestrichen), <b>•</b> (Aufzählung), <b>1.</b>
+<i>K</i> (kursiv, Strg+I), <u>U</u> (unterstrichen), <b>•</b> (Aufzählung), <b>1.</b>
 (Nummerierung), <b>Link</b> und <b>Bild</b>. Die Schaltflächen zeigen den Zustand an der
 Cursorposition; mit markiertem Text wird die Markierung formatiert, ohne Markierung gilt die
 Formatierung für das, was du als Nächstes tippst.</p>
@@ -102,16 +102,16 @@ Ein Bild am besten in eine eigene Zeile setzen – im PDF steht es dann als eige
 Textbreite (maximal 11 cm hoch), in der E-Mail eingebettet, auf dem Dashboard verkleinert.
 In WhatsApp und in Exporten entfallen Bilder, Links erscheinen dort als „Text (Adresse)“.</p>
 <p>Die Formatierung erscheint im PDF (Ausschreibung, Turnierregeln), in der HTML-E-Mail, in
-WhatsApp (dort mit WhatsApps eigenen Zeichen <code>*fett*</code>, <code>_kursiv_</code>,
-<code>~durchgestrichen~</code>) und in der Notizen-Kachel des Dashboards. In Excel-Exporten
-(<code>.xlsx</code>) werden fett, kursiv und durchgestrichen als Zellformatierung übernommen,
-CSV und OpenDocument enthalten den reinen Text. Gespeichert wird einfache
-Markdown-Auszeichnung (<code>**fett**</code>, <code>*kursiv*</code>, <code>~~durchgestrichen~~</code>,
-<code>[Text](https://…)</code>, <code>![](bild.png)</code>, <code>- </code> bzw. <code>1. </code>
-am Zeilenanfang); vorhandene Texte bleiben dadurch unverändert lesbar, ein einzelnes
-<code>*</code> im Text (z. B. „2 * 3“) bleibt ein Stern. Platzhalter wie <code>{name}</code>
-werden immer als Text eingesetzt. Interne Beschreibungen (Bogenklassen, Gebühren, Preise,
-Inventar, Mitglieder, Schützen) bleiben reiner Text.</p>
+WhatsApp (dort mit WhatsApps eigenen Zeichen <code>*fett*</code>, <code>_kursiv_</code>;
+unterstrichen kennt WhatsApp nicht, der Text erscheint dort ohne Auszeichnung) und in der
+Notizen-Kachel des Dashboards. In Excel-Exporten (<code>.xlsx</code>) werden fett, kursiv und
+unterstrichen als Zellformatierung übernommen, CSV und OpenDocument enthalten den reinen Text.
+Gespeichert wird einfache Markdown-Auszeichnung (<code>**fett**</code>, <code>*kursiv*</code>,
+<code>__unterstrichen__</code>, <code>[Text](https://…)</code>, <code>![](bild.png)</code>,
+<code>- </code> bzw. <code>1. </code> am Zeilenanfang); vorhandene Texte bleiben dadurch
+unverändert lesbar, ein einzelnes <code>*</code> im Text (z. B. „2 * 3“) bleibt ein Stern.
+Platzhalter wie <code>{name}</code> werden immer als Text eingesetzt. Interne Beschreibungen
+(Bogenklassen, Gebühren, Preise, Inventar, Mitglieder, Schützen) bleiben reiner Text.</p>
 """),
     ("Turniere", """
 <h2>Turniere</h2>
@@ -815,18 +815,19 @@ gewinnt. Gezählt werden Zonen mit dem passenden <b>Typ</b> in der Zonenliste.</
 <p>In der Liste der Regelwerke lässt sich über <b>Als Standard setzen</b>
 (Rechtsklick → Kontextmenü) ein Regelwerk als Standard markieren (⭐).
 Beim Anlegen neuer Turniere wird dieses Regelwerk automatisch vorausgewählt.</p>
-<h3>Turnierregeln (globale Texte)</h3>
+<a name="turnierregeln"></a><h3>Turnierregeln (globale Texte)</h3>
 <p>Der Tab <b>Turnierregeln</b> enthält zwei Texte, die für alle Turniere
 gelten:</p>
 <ul>
   <li><b>Allgemeine Turnierregeln</b></li>
   <li><b>Teilnahmebedingungen</b></li>
 </ul>
-<p><b>Speichern</b> ist nur aktiv, wenn du etwas geändert hast.
-<b>Turnierregeln exportieren</b> erstellt einen Aushang als PDF mit den
-allgemeinen Turnierregeln; ist ein Turnier geöffnet, steht dessen Name, Datum,
-Ort und Veranstalter darüber. Die <b>Teilnahmebedingungen</b> erscheinen als
-eigene Seite am Ende der Ausschreibung (sofern der Text gepflegt ist).</p>
+<p>Beide Texte haben je einen eigenen <b>Speichern</b>-Knopf (nur aktiv, wenn du etwas
+geändert hast) und einen eigenen Export-Knopf. <b>Turnierregeln exportieren</b> und
+<b>Teilnahmebedingungen exportieren</b> erstellen je einen Aushang als PDF; ist ein
+Turnier geöffnet, steht dessen Name, Datum, Ort und Veranstalter darüber. Die
+<b>Teilnahmebedingungen</b> erscheinen außerdem als eigene Seite am Ende der
+Ausschreibung (sofern der Text gepflegt ist).</p>
 """),
     ("Einstellungen & Stammdaten", """
 <h2>Einstellungen &amp; Stammdaten</h2>
@@ -1012,9 +1013,10 @@ schaltet nie selbst weiter, und <i>Bestätigt</i> setzt nur deine Markierung –
 Chat heißt nicht, dass die Nachricht gesendet wurde. Der Status wird nicht gespeichert.</p>
 <h3>Vorlagen</h3>
 <p>Die Texte pflegst du unter Einstellungen → Turnierverwaltung → <b>WhatsApp-Vorlagen</b>
-(nur Text, kein Betreff). Es gelten die Platzhalter der E-Mail-Vorlagen außer
-<code>{logo}</code> (siehe „Referenz“). Ist eine Vorlage leer oder fehlerhaft, erscheint ein
-Hinweis; Platzhalter ohne Wert bleiben im Text stehen und werden gemeldet.</p>
+(nur Text, kein Betreff). Es gelten die Platzhalter der E-Mail-Vorlagen (siehe „Referenz“);
+<code>{logo}</code> ergibt in WhatsApp keinen Text, da WhatsApp kein Bild im Textfeld zeigen kann.
+Ist eine Vorlage leer oder fehlerhaft, erscheint ein Hinweis; Platzhalter ohne Wert bleiben im
+Text stehen und werden gemeldet.</p>
 <h3>Datenschutz</h3>
 <p>Anders als <code>mailto:</code> sind <code>wa.me</code> und <code>web.whatsapp.com</code>
 Links auf Domains von Meta.
@@ -1163,9 +1165,9 @@ Schreibe sie immer in geschweiften Klammern: <code>{platzhalter}</code></p>
   <tr><td><code>{bow_class}</code></td><td>Bogenklasse des Schützen</td></tr>
 </table>
 <p><i>Beispiel:</i> <code>3D Turnier 2027, {name}, {bow_class}</code></p>
-<a name="platzhalter-email"></a><p><b>E-Mail- und WhatsApp-Vorlagen</b> – verfügbare Platzhalter (in WhatsApp-Vorlagen alle
-außer <code>{logo}</code>; in der Helfer-Vorlage zusätzlich <code>{aufgabe}</code>,
-<code>{von}</code> und <code>{bis}</code>):</p>
+<a name="platzhalter-email"></a><p><b>E-Mail- und WhatsApp-Vorlagen</b> – verfügbare Platzhalter (<code>{logo}</code> nur
+in E-Mail-Vorlagen sinnvoll, siehe unten; in der Helfer-Vorlage zusätzlich
+<code>{aufgabe}</code>, <code>{von}</code> und <code>{bis}</code>):</p>
 <p><i>Immer verfügbar:</i></p>
 <table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;">
   <tr><td><code>{name}</code></td><td>Vor- und Nachname des Teilnehmers / Helfers</td></tr>
@@ -1177,6 +1179,7 @@ außer <code>{logo}</code>; in der Helfer-Vorlage zusätzlich <code>{aufgabe}</c
   <tr><td><code>{kontakt_name}</code></td><td>Name der Standard-Kontaktperson (bei der Ankündigung die Turnier-Kontaktperson)</td></tr>
   <tr><td><code>{kontakt_email}</code></td><td>E-Mail-Adresse aus dem Vereinsprofil</td></tr>
   <tr><td><code>{kontakt_telefon}</code></td><td>Telefonnummer aus dem Vereinsprofil</td></tr>
+  <tr><td><code>{logo}</code></td><td>Vereinslogo aus dem Vereinsprofil, als Bild unter der Signatur (nur E-Mail; in WhatsApp leer)</td></tr>
 </table>
 <p><i>In allen Vorlagen außer der Turnier-Ankündigung:</i></p>
 <table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;">

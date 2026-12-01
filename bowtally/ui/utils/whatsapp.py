@@ -77,7 +77,7 @@ def render_template(template_key: str, context: dict) -> tuple[str, list[str]]:
     body_raw = ss.get(template_key) or ""
     if not body_raw.strip():
         raise ValueError("empty")
-    ctx = template_context(context, with_logo=False)
+    ctx = template_context(context)     # {logo} resolves to "" here: WhatsApp can't show it
     try:
         text = markup.to_whatsapp(body_raw).format_map(ctx)   # markup applies to the template only
     except (ValueError, AttributeError, IndexError, TypeError, KeyError) as exc:

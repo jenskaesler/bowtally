@@ -15,9 +15,13 @@ from bowtally.services import settings_service as ss
 from bowtally.services import tournament_service as ts
 
 
-def build_rules_pdf(tournament_id: int | None = None, path: str | Path | None = None) -> Path:
-    """Aushang mit den globalen Turnierregeln; Turnier-Infos nur, wenn tournament_id gesetzt ist."""
-    path = Path(path) if path else config.export_dir() / f"Turnierregeln_{datetime.now():%Y%m%d_%H%M%S}.pdf"
+def build_rules_pdf(tournament_id: int | None = None, path: str | Path | None = None, *,
+                    terms: bool = False) -> Path:
+    """Aushang mit den globalen Turnierregeln (oder, mit terms=True, den Teilnahmebedingungen);
+    Turnier-Infos nur, wenn tournament_id gesetzt ist."""
+    title = "Teilnahmebedingungen" if terms else "Turnierregeln"
+    text_key = ss.KEY_PARTICIPATION_TERMS_TEXT if terms else ss.KEY_TOURNAMENT_RULES_TEXT
+    path = Path(path) if path else config.export_dir() / f"{title}_{datetime.now():%Y%m%d_%H%M%S}.pdf"
     settings = ss.get_all()
     club = ss.get_club_profile()
     primary = colors.HexColor(settings.get(ss.KEY_PRINT_COLOR_PRIMARY) or "#00357D")
@@ -37,20 +41,20 @@ def build_rules_pdf(tournament_id: int | None = None, path: str | Path | None = 
                               ("ALIGN", (1, 0), (1, 0), "RIGHT"),
                               ("LINEBELOW", (0, 0), (-1, 0), 1, primary),
                               ("BOTTOMPADDING", (0, 0), (-1, 0), 8)]))
-    story = [head, Spacer(1, 6 * mm), Paragraph("Turnierregeln", title_s), Spacer(1, 2 * mm)]
+    story = [head, Spacer(1, 6 * mm), Paragraph(title, title_s), Spacer(1, 2 * mm)]
 
     t = ts.get_tournament(tournament_id) if tournament_id else None
     if t is not None:
         info = [t.name, german_date(t.date), t.location, t.organizer and f"Veranstalter: {t.organizer}"]
         story += [Paragraph(_esc(" · ".join(i for i in info if i)), sub_s)]
     story.append(Spacer(1, 6 * mm))
-    for para in [p for p in (settings.get(ss.KEY_TOURNAMENT_RULES_TEXT) or "").split("\n\n") if p.strip()]:
+    for para in [p for p in (settings.get(text_key) or "").split("\n\n") if p.strip()]:
         story += [*tpl.md_flowables(para.strip(), body), Spacer(1, 2 * mm)]
 
     doc = SimpleDocTemplate(str(path), pagesize=pagesize,
                             leftMargin=tpl.MARGIN_LEFT, rightMargin=tpl.MARGIN_RIGHT,
                             topMargin=tpl.MARGIN_TOP, bottomMargin=tpl.MARGIN_BOTTOM,
-                            title="Turnierregeln",
+                            title=title,
                             author=club.get("club_name") or "BowTally", creator="BowTally")
     doc.build(story, canvasmaker=tpl.WatermarkCanvas)
     return path

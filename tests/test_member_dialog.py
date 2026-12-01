@@ -62,27 +62,38 @@ def test_consent_fields_sit_above_the_mail_info_and_helper_is_renamed(app):
     assert dialog._field("is_tournament_helper").widget.text() == "Helfer"
 
 
-def test_functions_and_helper_history_share_one_always_visible_tab(app):
+def test_functions_and_helper_history_share_one_tab_hidden_without_either_role(app):
     from PySide6.QtWidgets import QGroupBox
     dialog = _dialog(_member())
     tabs = dialog._tabs
     names = [tabs.tabText(i) for i in range(tabs.count())]
     assert names == ["Stammdaten", "Bankverbindung", "Mitgliedschaft", "Beitrag", "Sport",
                      "Funktionen und Helfer", "Dokumente", "Notizen"]
-    page = tabs.widget(names.index("Funktionen und Helfer"))
-    assert tabs.isTabVisible(names.index("Funktionen und Helfer"))
+    idx = names.index("Funktionen und Helfer")
+    page = tabs.widget(idx)
     assert [page.layout().itemAt(i).widget().title() for i in range(2)] == [
         "Funktionen", "Helferhistorie"]                                # functions on top
     assert all(isinstance(page.layout().itemAt(i).widget(), QGroupBox) for i in range(2))
-    # both lists are there, their buttons follow the two checkboxes
+    # neither role set: tab and both boxes are hidden, buttons are off
+    assert not tabs.isTabVisible(idx)
+    assert dialog._fn_box.isHidden() and dialog._hist_box.isHidden()
     assert not dialog._btn_add_entry.isEnabled() and not dialog._btn_fn_add.isEnabled()
     dialog._field("is_tournament_helper").set_value(True)
+    assert tabs.isTabVisible(idx)
+    assert not dialog._hist_box.isHidden() and dialog._fn_box.isHidden()
     assert dialog._btn_add_entry.isEnabled() and not dialog._btn_fn_add.isEnabled()
     dialog._field("additional_function").set_value(True)
-    assert dialog._btn_fn_add.isEnabled()
+    assert not dialog._fn_box.isHidden() and dialog._btn_fn_add.isEnabled()
     dialog._field("is_tournament_helper").set_value(False)
-    assert not dialog._btn_add_entry.isEnabled() and dialog._btn_fn_add.isEnabled()
+    assert tabs.isTabVisible(idx)                                      # function still on
+    assert dialog._hist_box.isHidden() and not dialog._btn_add_entry.isEnabled()
+    assert not dialog._fn_box.isHidden() and dialog._btn_fn_add.isEnabled()
+    dialog._field("additional_function").set_value(False)
+    assert not tabs.isTabVisible(idx)                                  # both off again
     both = _dialog(_member(member_number="2", is_tournament_helper=True, additional_function=True))
+    both_idx = [both._tabs.tabText(i) for i in range(both._tabs.count())].index("Funktionen und Helfer")
+    assert both._tabs.isTabVisible(both_idx)
+    assert not both._fn_box.isHidden() and not both._hist_box.isHidden()
     assert both._btn_add_entry.isEnabled() and both._btn_fn_add.isEnabled()
 
 

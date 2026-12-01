@@ -16,7 +16,7 @@ from bowtally.ui.components.data_table import (ROW_HEIGHT, Cell, ReorderTable, o
                                                optional_columns, optional_values)
 from bowtally.ui.components.empty_state import EmptyState
 from bowtally.ui.components.form_field import Form
-from bowtally.ui.components.help_link import help_link
+from bowtally.ui.components.help_link import configure_help_link, help_link
 from bowtally.ui.components.markdown_edit import MarkdownEdit
 from bowtally.ui.components.page_header import PageHeader
 from bowtally.ui.components.profile_header import ProfileHeaderCard
@@ -461,46 +461,66 @@ class _RulesTab(ListView):
 
 
 class _TournamentRulesTab(QWidget):
-    """Globale Texte für den Turnierregeln-Aushang und die Ausschreibung (Einstellungen)."""
+    """Globale Texte für den Turnierregeln-Aushang und die Ausschreibung (Einstellungen);
+    Turnierregeln und Teilnahmebedingungen werden unabhängig gespeichert und exportiert."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.header = PageHeader("Turnierregeln", "Gelten für alle Turniere")
-        self._save_btn = button("Speichern", self._save, "primary", "Turnierregeln speichern")
-        self.header.add(button("Turnierregeln exportieren", self._export_pdf,
-                               tooltip="Druckbare PDF der Turnierregeln erstellen"), self._save_btn)
+        self.header = PageHeader("Turnierregeln")
+        configure_help_link(self.header.subtitle, "Regelwerke & Turnierregeln", "turnierregeln")
+        self._save_btn = button("Speichern", self._save_rules, "primary",
+                                "Allgemeine Turnierregeln speichern")
+        self.header.add(button("Turnierregeln exportieren", self._export_rules_pdf,
+                               tooltip="Druckbare PDF der allgemeinen Turnierregeln erstellen"),
+                        self._save_btn)
         self._rules = MarkdownEdit()
         self._terms = MarkdownEdit()
+        self._terms_save_btn = button("Speichern", self._save_terms, "primary",
+                                      "Teilnahmebedingungen speichern")
+        terms_row = QHBoxLayout()
+        terms_row.addWidget(QLabel("Teilnahmebedingungen"))
+        terms_row.addStretch()
+        terms_row.addWidget(button("Teilnahmebedingungen exportieren", self._export_terms_pdf,
+                                   tooltip="Druckbare PDF der Teilnahmebedingungen erstellen"))
+        terms_row.addWidget(self._terms_save_btn)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.header)
-        for label, edit in (("Allgemeine Turnierregeln", self._rules),
-                            ("Teilnahmebedingungen", self._terms)):
-            lay.addWidget(QLabel(label))
-            lay.addWidget(edit, 1)
-            edit.textChanged.connect(self._update_save_state)
+        lay.addWidget(QLabel("Allgemeine Turnierregeln"))
+        lay.addWidget(self._rules, 1)
+        self._rules.textChanged.connect(self._update_rules_save_state)
+        lay.addLayout(terms_row)
+        lay.addWidget(self._terms, 1)
+        self._terms.textChanged.connect(self._update_terms_save_state)
         self._load()
 
-    def _texts(self) -> tuple[str, str]:
-        return self._rules.toPlainText(), self._terms.toPlainText()
-
     def _load(self):
-        self._saved = (ss.get(ss.KEY_TOURNAMENT_RULES_TEXT, ""), ss.get(ss.KEY_PARTICIPATION_TERMS_TEXT, ""))
-        self._rules.setPlainText(self._saved[0])
-        self._terms.setPlainText(self._saved[1])
-        self._update_save_state()
+        self._saved_rules = ss.get(ss.KEY_TOURNAMENT_RULES_TEXT, "")
+        self._saved_terms = ss.get(ss.KEY_PARTICIPATION_TERMS_TEXT, "")
+        self._rules.setPlainText(self._saved_rules)
+        self._terms.setPlainText(self._saved_terms)
+        self._update_rules_save_state()
+        self._update_terms_save_state()
 
-    def _update_save_state(self):
-        self._save_btn.setEnabled(self._texts() != self._saved)
+    def _update_rules_save_state(self):
+        self._save_btn.setEnabled(self._rules.toPlainText() != self._saved_rules)
 
-    def _save(self):
-        rules, terms = self._texts()
-        ss.set_many({ss.KEY_TOURNAMENT_RULES_TEXT: rules, ss.KEY_PARTICIPATION_TERMS_TEXT: terms})
-        self._saved = (rules, terms)
-        self._update_save_state()
+    def _update_terms_save_state(self):
+        self._terms_save_btn.setEnabled(self._terms.toPlainText() != self._saved_terms)
+
+    def _save_rules(self):
+        self._saved_rules = self._rules.toPlainText()
+        ss.set_value(ss.KEY_TOURNAMENT_RULES_TEXT, self._saved_rules)
+        self._update_rules_save_state()
         Toast.show(self, "Turnierregeln gespeichert", Toast.SUCCESS)
 
-    def _export_pdf(self):
+    def _save_terms(self):
+        self._saved_terms = self._terms.toPlainText()
+        ss.set_value(ss.KEY_PARTICIPATION_TERMS_TEXT, self._saved_terms)
+        self._update_terms_save_state()
+        Toast.show(self, "Teilnahmebedingungen gespeichert", Toast.SUCCESS)
+
+    def _export_rules_pdf(self):
         try:
             with busy():
                 path = build_rules_pdf(context.tournament_id)
@@ -510,9 +530,20 @@ class _TournamentRulesTab(QWidget):
         Toast.show(self, "Turnierregeln exportiert", Toast.SUCCESS,
                    ("Öffnen", lambda: open_path(self, path)))
 
+    def _export_terms_pdf(self):
+        try:
+            with busy():
+                path = build_rules_pdf(context.tournament_id, terms=True)
+        except Exception as exc:
+            show_error(self, exc, "Teilnahmebedingungen-PDF konnte nicht erstellt werden")
+            return
+        Toast.show(self, "Teilnahmebedingungen exportiert", Toast.SUCCESS,
+                   ("Öffnen", lambda: open_path(self, path)))
+
     def showEvent(self, e):
         super().showEvent(e)
-        if self._texts() == self._saved:   # ungespeicherte Eingaben nicht überschreiben
+        # ungespeicherte Eingaben nicht überschreiben
+        if self._rules.toPlainText() == self._saved_rules and self._terms.toPlainText() == self._saved_terms:
             self._load()
 
 

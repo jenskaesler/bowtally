@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox,
 from bowtally import config
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.help_link import help_link
+from bowtally.ui.components.form_field import PasswordField
 from bowtally.ui.components.markdown_edit import MarkdownEdit
 from bowtally.ui.components.search_bar import PLACEHOLDER as SEARCH_PLACEHOLDER
 from bowtally.ui.dialogs.export_helper import open_path
@@ -46,6 +47,7 @@ CONTACT_ROLES = {
     "second_board": "2. Vorsitzender/in",
     "treasurer": "Kassenwart/-in",
     "sports_dir": "Sportleiter/in",
+    "secretary": "Schriftführer/in",
     "bow_ref": "Bogenreferent/in",
 }
 COMBO_LABELS = {
@@ -812,18 +814,13 @@ class SettingsDialog(QDialog):
         self._backup_keep_count.setToolTip("So viele Backups bleiben je Ordner erhalten; "
                                            "ältere werden beim nächsten Backup gelöscht")
         self._backup_keep_count.setFixedWidth(SETTINGS_COMBO_W)
-        self._backup_zip_password = QLineEdit(bs._get_password("backup_zip_password"))
-        self._backup_zip_password.setEchoMode(QLineEdit.EchoMode.Password)
+        self._backup_zip_password = PasswordField()
         self._backup_zip_password.setPlaceholderText("Pflichtfeld")
-        show_password = QCheckBox("Anzeigen")
-        show_password.toggled.connect(lambda on: self._backup_zip_password.setEchoMode(
-            QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password))
-        suggest_btn = button("Passwort vorschlagen", lambda: self._suggest_backup_password(show_password),
+        suggest_btn = button("Passwort vorschlagen", lambda: self._suggest_backup_password(),
                              tooltip="Zufälliges Passwort erzeugen")
         password_row = QHBoxLayout()
         password_row.setContentsMargins(0, 0, 0, 0)
         password_row.addWidget(self._backup_zip_password, 1)
-        password_row.addWidget(show_password)
         password_row.addWidget(suggest_btn)
         password_widget = QWidget()
         password_widget.setLayout(password_row)
@@ -897,8 +894,7 @@ class SettingsDialog(QDialog):
         net_auth_form = self._form(self._net_auth_widget)
         net_auth_form.setContentsMargins(0, 0, 0, 0)
         self._net_user = QLineEdit(ss.get("backup_network_user") or "")
-        self._net_pass = QLineEdit(bs._get_password("backup_network_password"))
-        self._net_pass.setEchoMode(QLineEdit.EchoMode.Password)
+        self._net_pass = PasswordField()
         net_auth_form.addRow(self._flbl("Benutzername"), self._net_user)
         net_auth_form.addRow(self._flbl("Passwort"), self._net_pass)
         self._set_net_auth_editable(self._net_auth_check.isChecked())

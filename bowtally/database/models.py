@@ -61,6 +61,8 @@ class ClubProfile(Base):
     second_board_lname: Mapped[str | None] = mapped_column(Text)
     treasurer_fname: Mapped[str | None] = mapped_column(Text)
     treasurer_lname: Mapped[str | None] = mapped_column(Text)
+    secretary_fname: Mapped[str | None] = mapped_column(Text)  # Schriftführer/in
+    secretary_lname: Mapped[str | None] = mapped_column(Text)  # Schriftführer/in
     sports_dir_fname: Mapped[str | None] = mapped_column(Text)
     sports_dir_lname: Mapped[str | None] = mapped_column(Text)
     bow_ref_fname: Mapped[str | None] = mapped_column(Text)
@@ -76,6 +78,7 @@ class ClubProfile(Base):
     sports_dir_email: Mapped[str | None] = mapped_column(Text)
     bow_ref_phone: Mapped[str | None] = mapped_column(Text)
     bow_ref_email: Mapped[str | None] = mapped_column(Text)
+    membership_type: Mapped[str | None] = mapped_column(Text)  # z. B. "Vollmitglied", "Fördermitglied"
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=_now, onupdate=_now)
 
 

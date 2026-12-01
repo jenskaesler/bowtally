@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Mehrzeiliges Textfeld mit Formatierungsleiste (fett, kursiv, durchgestrichen, Listen,
+"""Mehrzeiliges Textfeld mit Formatierungsleiste (fett, kursiv, unterstrichen, Listen,
 Links, Bilder).
 
 Drop-in für QPlainTextEdit: toPlainText() liefert den Text mit der Auszeichnung aus
@@ -41,7 +41,7 @@ class MarkdownEdit(QTextEdit):
         for key, label, tip, slot, checkable in (
                 ("b", "F", "Fett (Strg+B)", lambda: self._toggle("b"), True),
                 ("i", "K", "Kursiv (Strg+I)", lambda: self._toggle("i"), True),
-                ("s", "S", "Durchgestrichen", lambda: self._toggle("s"), True),
+                ("u", "U", "Unterstrichen", lambda: self._toggle("u"), True),
                 ("ul", "", "Aufzählung", lambda: self._list("ul"), True),
                 ("ol", "", "Nummerierung", lambda: self._list("ol"), True),
                 ("a", "", "Link einfügen (Strg+K); Strg+Klick öffnet einen Link",
@@ -56,7 +56,7 @@ class MarkdownEdit(QTextEdit):
             f = btn.font()
             f.setBold(key == "b")
             f.setItalic(key == "i")
-            f.setStrikeOut(key == "s")
+            f.setUnderline(key == "u")
             btn.setFont(f)
             btn.clicked.connect(slot)
             lay.addWidget(btn)
@@ -112,12 +112,13 @@ class MarkdownEdit(QTextEdit):
                 for k, part in enumerate(frag.text().replace(_OBJECT, "").split(_SOFT_BREAK)):
                     if k:
                         spans.append(None)      # soft line break
-                    span = markup.Span(part, fmt.font().bold(), fmt.fontItalic(), fmt.fontStrikeOut(),
+                    span = markup.Span(part, fmt.font().bold(), fmt.fontItalic(),
+                                       bool(fmt.property(_UNDERLINE_PROPERTY)),
                                        href=fmt.anchorHref() if fmt.isAnchor() else "")
                     prev = spans[-1] if spans else None
                     if prev is not None and not prev.image and \
-                            (prev.b, prev.i, prev.s, prev.href) == (span.b, span.i, span.s, span.href):
-                        spans[-1] = markup.Span(prev.text + part, span.b, span.i, span.s, span.href)
+                            (prev.b, prev.i, prev.u, prev.href) == (span.b, span.i, span.u, span.href):
+                        spans[-1] = markup.Span(prev.text + part, span.b, span.i, span.u, span.href)
                     else:
                         spans.append(span)
                 it += 1
@@ -176,7 +177,10 @@ class MarkdownEdit(QTextEdit):
         elif key == "i":
             fmt.setFontItalic(not self.fontItalic())
         else:
-            fmt.setFontStrikeOut(not self.currentCharFormat().fontStrikeOut())
+            current = self.currentCharFormat()
+            on = not bool(current.property(_UNDERLINE_PROPERTY))
+            fmt.setProperty(_UNDERLINE_PROPERTY, on)
+            fmt.setFontUnderline(on or current.isAnchor())     # a link stays underlined either way
         self.mergeCurrentCharFormat(fmt)
         self._sync_buttons()
 
@@ -197,7 +201,8 @@ class MarkdownEdit(QTextEdit):
         current = self.textCursor().currentList()
         style = current.format().style() if current else None
         for key, on in (("b", fmt.font().bold()), ("i", fmt.fontItalic()),
-                        ("s", fmt.fontStrikeOut()), ("ul", style == _LIST_STYLES["ul"]),
+                        ("u", bool(fmt.property(_UNDERLINE_PROPERTY))),
+                        ("ul", style == _LIST_STYLES["ul"]),
                         ("ol", style == _LIST_STYLES["ol"])):
             self._buttons[key].setChecked(on)
 
@@ -269,6 +274,8 @@ class MarkdownEdit(QTextEdit):
 
 
 _ALT_PROPERTY = QTextCharFormat.Property.UserProperty + 1
+_UNDERLINE_PROPERTY = QTextCharFormat.Property.UserProperty + 2     # explicit "u" mark, distinct
+                                                                    # from a link's own underline
 _ICONS = {"ul": "list", "ol": "list-ol", "a": "link", "img": "image"}
 
 
@@ -292,7 +299,9 @@ def _format(span: markup.Span) -> QTextCharFormat:
     fmt = QTextCharFormat()
     fmt.setFontWeight(QFont.Weight.Bold if span.b else QFont.Weight.Normal)
     fmt.setFontItalic(span.i)
-    fmt.setFontStrikeOut(span.s)
+    if span.u:
+        fmt.setFontUnderline(True)
+        fmt.setProperty(_UNDERLINE_PROPERTY, True)
     if span.href:
         _set_anchor(fmt, span.href)
     return fmt

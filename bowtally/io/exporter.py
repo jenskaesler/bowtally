@@ -11,7 +11,7 @@ from bowtally.services import markup
 FILE_FILTER = "Excel (*.xlsx);;OpenDocument (*.ods);;CSV (*.csv)"
 
 Sheet = tuple[str, list[str], list[list]]   # (name, headers, rows)
-_MARKERS = re.compile(r"\*\*|\*|~~|^- |^\d+\. ", re.M)   # text that carries markup
+_MARKERS = re.compile(r"\*\*|\*|__|^- |^\d+\. ", re.M)   # text that carries markup
 
 
 def _cell(value):
@@ -24,7 +24,7 @@ def _cell(value):
 
 
 def _rich_cell(value):
-    """Excel cell; formatted text (markup) becomes rich text with bold / italic / strike runs."""
+    """Excel cell; formatted text (markup) becomes rich text with bold / italic / underline runs."""
     if not (isinstance(value, str) and _MARKERS.search(value)):
         return _cell(value)
     from openpyxl.cell.rich_text import CellRichText, TextBlock
@@ -35,9 +35,9 @@ def _rich_cell(value):
         if prefix:
             runs.append(prefix)
         for sp in line.spans:
-            if sp.b or sp.i or sp.s:
-                runs.append(TextBlock(InlineFont(b=sp.b or None, i=sp.i or None, strike=sp.s or None),
-                                      sp.text))
+            if sp.b or sp.i or sp.u:
+                runs.append(TextBlock(InlineFont(b=sp.b or None, i=sp.i or None,
+                                                 u="single" if sp.u else None), sp.text))
             else:
                 runs.append(sp.text)
     return CellRichText(*runs)

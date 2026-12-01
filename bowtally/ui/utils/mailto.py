@@ -66,6 +66,13 @@ def _logo_data_uri(path: str | None) -> str:
         return ""
 
 
+def _logo_img_html(path: str | None) -> str:
+    """The {logo} placeholder as an <img> tag for the HTML mail body, or "" if unset/unreadable."""
+    uri = _logo_data_uri(path)
+    return (f'<img src="{uri}" alt="Logo" style="max-width:200px;max-height:80px;height:auto;'
+            'display:block;margin-top:10px">') if uri else ""
+
+
 def _font_family() -> str:
     """Configured UI font, only if it is installed here; else "" (mail client default)."""
     from PySide6.QtGui import QFontDatabase
@@ -78,8 +85,11 @@ MAIL_FONT_SIZE_PT = 10
 
 def _html_body(template: str, ctx: dict, font: str) -> str:
     """HTML mail body: font size always 10 pt; the family gets fallbacks, the recipient may lack it.
-    The markup applies to the template only; placeholder values are inserted as text."""
-    values = _SafeDict({k: html.escape(str(v)).replace("\n", "<br>") for k, v in ctx.items()})
+    The markup applies to the template only; placeholder values are inserted as text, except
+    {logo} which becomes the club logo <img> tag (an e-mail-only placeholder)."""
+    logo_html = _logo_img_html(ss.get_club_profile().get("logo_path"))
+    values = _SafeDict({**{k: html.escape(str(v)).replace("\n", "<br>") for k, v in ctx.items()},
+                        "logo": logo_html})
     # non-ASCII as &#…; entities: Outlook shows umlauts right whatever charset it assumes
     inner = markup.to_html(template, embed_images=True).format_map(values).encode(
         "ascii", "xmlcharrefreplace").decode("ascii")
@@ -87,9 +97,10 @@ def _html_body(template: str, ctx: dict, font: str) -> str:
     return f'<div style="{family}font-size:{MAIL_FONT_SIZE_PT}pt">{inner}</div>'
 
 
-def template_context(context: dict, with_logo: bool = True) -> "_SafeDict":
-    """Placeholders available in every message template (club profile + `context`).
-    Shared by the e-mail and the WhatsApp templates; `logo` only for e-mail (HTML)."""
+def template_context(context: dict) -> "_SafeDict":
+    """Placeholders available in every message template (club profile + `context`), shared by
+    the e-mail and the WhatsApp templates. {logo} is e-mail-only: _html_body fills it in itself,
+    so it is left unresolved here and dropped (empty) outside the HTML mail body."""
     profile = ss.get_club_profile()
     contact = " ".join(filter(None, [profile.get("first_board_fname"),
                                      profile.get("first_board_lname")]))
@@ -103,9 +114,8 @@ def template_context(context: dict, with_logo: bool = True) -> "_SafeDict":
         "kontakt_name": contact,
         "kontakt_email": profile.get("email") or "",
         "kontakt_telefon": profile.get("phone") or "",
+        "logo": "",
     }
-    if with_logo:
-        base["logo"] = _logo_data_uri(profile.get("logo_path"))
     return _SafeDict({**base, **context})
 
 

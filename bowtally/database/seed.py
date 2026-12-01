@@ -45,12 +45,12 @@ DEFAULT_SETTINGS = [
      "Die Gruppeneinteilung erfolgt selbstständig durch die Teilnehmer beim Einschreiben.",
      "templates", "string", "Ausschreibung: Hinweis zur Gruppeneinteilung"),
     ("default_legal_notes",
-     "Die Teilnahme erfolgt auf eigene Gefahr und eigenes Risiko.\n"
+     "**Die Teilnahme erfolgt auf eigene Gefahr und eigenes Risiko.**\n"
      "Jeder Schütze haftet für seinen Schuss.\n"
-     "Für Sach- und Personenschäden übernimmt der Veranstalter keine Haftung.\n"
+     "**Für Sach- und Personenschäden übernimmt der Veranstalter keine Haftung.**\n"
      "Eltern haften für ihre Kinder.\n"
-     "Aus sicherheitstechnischen Gründen ist die Teilnahme von Zuschauern am Turniergelände "
-     "leider nicht möglich.", "templates", "string",
+     "*Aus sicherheitstechnischen Gründen ist die Teilnahme von Zuschauern am Turniergelände "
+     "leider nicht möglich.*", "templates", "string",
      "Vorbelegung „Wichtige Hinweise“ für neue Turniere (eine Zeile je Hinweis)"),
     ("print_announcement_logo_footer", "true", "print", "boolean",
      "Vereinslogo klein am Ende der Ausschreibung wiederholen"),
@@ -61,8 +61,9 @@ DEFAULT_SETTINGS = [
     # E-Mail-Vorlagen. Platzhalter: {name} {first_name} {last_name} {verein} {klasse}
     # {turniername} {datum} {ort} {startnummer} {startgruppe} {startzeit} {anmeldefrist}
     # {platz} {punkte} {verwendungszweck} {iban} {kontakt_name} {kontakt_email}
-    # {kontakt_telefon}. Das Vereinslogo wird beim Senden automatisch unter den Text
-    # gehängt, wenn unter Einstellungen → Vereinsprofil ein Logo gesetzt ist.
+    # {kontakt_telefon} {logo}. {logo} wird zum Vereinslogo (wenn unter Einstellungen →
+    # Vereinsprofil gesetzt), sonst bleibt es leer; deshalb steht es unten je Vorlage
+    # direkt unter der Signatur.
     ("email_reg_subject",
      "Anmeldung bestätigt: {turniername} am {datum}", "email", "string",
      "E-Mail-Vorlage: Betreff Anmeldebestätigung"),
@@ -76,11 +77,12 @@ DEFAULT_SETTINGS = [
      "Verein: {verein}\n"
      "Startgruppe: {startgruppe}\n"
      "Startnummer: {startnummer}\n\n"
-     "Bitte bringe deine Startunterlagen und Schießausrüstung mit. "
-     "Die Einschreibung beginnt vor dem Schießbeginn.\n\n"
-     "Bei Fragen erreichst du uns unter {kontakt_email} oder {kontakt_telefon}.\n\n"
-     "Wir freuen uns auf dich!\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "**Bitte bringe deine Startunterlagen und Schießausrüstung mit.** Die Einschreibung "
+     "beginnt vor dem Schießbeginn.\n\n"
+     "Bei Fragen erreichst du uns unter [{kontakt_email}](mailto:{kontakt_email}) oder "
+     "[{kontakt_telefon}](tel:{kontakt_telefon}).\n\n"
+     "*Wir freuen uns auf dich!*\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Anmeldebestätigung"),
     ("email_payment_subject",
      "Zahlungserinnerung: Startgeld für {turniername}", "email", "string",
@@ -92,10 +94,11 @@ DEFAULT_SETTINGS = [
      "Kontoinhaber: {bank_account_holder}\n"
      "IBAN: {iban}\n"
      "Verwendungszweck: {verwendungszweck}\n\n"
-     "Bitte überweise den Betrag zeitnah, damit deine Anmeldung bestätigt werden kann. "
-     "Bei Fragen erreichst du uns unter {kontakt_email} oder {kontakt_telefon}.\n\n"
-     "Vielen Dank!\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "**Bitte überweise den Betrag zeitnah**, damit deine Anmeldung bestätigt werden kann. "
+     "Bei Fragen erreichst du uns unter [{kontakt_email}](mailto:{kontakt_email}) oder "
+     "[{kontakt_telefon}](tel:{kontakt_telefon}).\n\n"
+     "*Vielen Dank!*\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Zahlungserinnerung"),
     ("email_docs_subject",
      "Startunterlagen und Check-in: {turniername}", "email", "string",
@@ -111,9 +114,9 @@ DEFAULT_SETTINGS = [
      "Klasse: {klasse}\n"
      "Startgruppe: {startgruppe}\n"
      "Startzeit: {startzeit}\n\n"
-     "Bitte sei rechtzeitig zur Einschreibung da und bringe deine Ausrüstung mit.\n\n"
-     "Wir freuen uns auf einen schönen Turniertag!\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "**Bitte sei rechtzeitig zur Einschreibung da** und bringe deine Ausrüstung mit.\n\n"
+     "*Wir freuen uns auf einen schönen Turniertag!*\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Startunterlagen"),
     ("email_results_subject",
      "Ergebnisse: {turniername} – Platz {platz}", "email", "string",
@@ -123,11 +126,11 @@ DEFAULT_SETTINGS = [
      "vielen Dank für deine Teilnahme am {turniername} am {datum}.\n\n"
      "Dein Ergebnis:\n"
      "Klasse: {klasse}\n"
-     "Platz: {platz}\n"
+     "**Platz: {platz}**\n"
      "Punkte: {punkte}\n\n"
      "Die vollständige Ergebnisliste findest du im Anhang. "
-     "Wir freuen uns auf das nächste Turnier mit dir!\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "*Wir freuen uns auf das nächste Turnier mit dir!*\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Ergebnisversand"),
     ("email_waitlist_subject",
      "Platz frei geworden: {turniername}", "email", "string",
@@ -138,9 +141,9 @@ DEFAULT_SETTINGS = [
      "Du stehst auf der Warteliste und kannst jetzt nachrücken.\n\n"
      "Klasse: {klasse}\n"
      "Verein: {verein}\n\n"
-     "Bitte bestätige kurz per E-Mail an {kontakt_email}, ob du teilnimmst – "
-     "sonst vergeben wir den Platz weiter.\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "**Bitte bestätige kurz** per E-Mail an [{kontakt_email}](mailto:{kontakt_email}), ob du "
+     "teilnimmst – sonst vergeben wir den Platz weiter.\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Wartelisten-Nachrücker"),
     ("email_helper_subject",
      "Helfer-Bestätigung: {turniername} am {datum}", "email", "string",
@@ -150,9 +153,10 @@ DEFAULT_SETTINGS = [
      "vielen Dank, dass du uns beim {turniername} am {datum} in {ort} unterstützt.\n\n"
      "Einschreibung: ab {checkin_start_time} Uhr\n"
      "Schießbeginn: {shooting_start_time} Uhr\n\n"
-     "Bitte melde dich vor Beginn bei {kontakt_name} ({kontakt_telefon}). "
-     "Wir freuen uns auf deine Unterstützung!\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "**Bitte melde dich vor Beginn** bei {kontakt_name} "
+     "([{kontakt_telefon}](tel:{kontakt_telefon})). "
+     "*Wir freuen uns auf deine Unterstützung!*\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Helfer-Bestätigung"),
     ("email_data_request_subject",
      "Auskunft über deine gespeicherten Daten – {vereinsname}", "email", "string",
@@ -162,46 +166,46 @@ DEFAULT_SETTINGS = [
      "auf deine Anfrage teilen wir dir mit, welche personenbezogenen Daten {vereinsname} "
      "über dich gespeichert hat (Auskunft nach Art. 15 DSGVO):\n\n"
      "{daten}\n\n"
-     "Zu deiner Sicherheit ist die IBAN bis auf die letzten vier Stellen unkenntlich gemacht.\n\n"
-     "Du kannst jederzeit die Berichtigung oder Löschung deiner Daten verlangen. "
-     "Melde dich dazu einfach bei uns.\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "*Zu deiner Sicherheit ist die IBAN bis auf die letzten vier Stellen unkenntlich gemacht.*\n\n"
+     "Du kannst jederzeit die **Berichtigung oder Löschung** deiner Daten verlangen. Melde dich "
+     "dazu einfach bei [{kontakt_email}](mailto:{kontakt_email}).\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Datenauskunft"),
     # WhatsApp templates (wa.me click-to-chat): short texts, no subject, no attachment;
-    # same placeholders as the e-mail templates except {logo}
+    # same placeholders as the e-mail templates; {logo} just resolves to "" (no image in chat)
     ("whatsapp_target", "app", "whatsapp", "string",
      "WhatsApp öffnen mit: app (wa.me, WhatsApp-App) oder web (WhatsApp Web im Browser)"),
     ("whatsapp_reg_body",
-     "Hallo {first_name}, deine Anmeldung zum {turniername} am {datum} in {ort} ist "
+     "Hallo {first_name}, deine Anmeldung zum **{turniername}** am {datum} in {ort} ist "
      "bestätigt. Klasse: {klasse}, Startgruppe: {startgruppe}, Startnummer: {startnummer}. "
-     "Wir freuen uns auf dich! Viele Grüße, {kontakt_name} ({vereinsname})",
+     "*Wir freuen uns auf dich!* Viele Grüße, {kontakt_name} ({vereinsname})",
      "whatsapp", "string", "WhatsApp-Vorlage: Anmeldebestätigung"),
     ("whatsapp_payment_body",
      "Hallo {first_name}, für deine Anmeldung zum {turniername} am {datum} ist das Startgeld "
      "noch nicht bei uns eingegangen. Kontoinhaber: {bank_account_holder}, IBAN: {iban}, "
-     "Verwendungszweck: {verwendungszweck}. Vielen Dank! Viele Grüße, {kontakt_name} "
-     "({vereinsname})",
+     "Verwendungszweck: {verwendungszweck}. **Bitte zeitnah überweisen.** Viele Grüße, "
+     "{kontakt_name} ({vereinsname})",
      "whatsapp", "string", "WhatsApp-Vorlage: Zahlungserinnerung"),
     ("whatsapp_docs_body",
      "Hallo {first_name}, die Infos für den {turniername} am {datum}: Treffpunkt {ort}, "
      "Einschreibung ab {checkin_start_time} Uhr, Schießbeginn {shooting_start_time} Uhr. "
-     "Klasse: {klasse}, Startgruppe: {startgruppe}, Startzeit: {startzeit}. Bis bald! "
+     "Klasse: {klasse}, Startgruppe: {startgruppe}, Startzeit: {startzeit}. *Bis bald!* "
      "Viele Grüße, {kontakt_name} ({vereinsname})",
      "whatsapp", "string", "WhatsApp-Vorlage: Startunterlagen"),
     ("whatsapp_waitlist_body",
      "Hallo {first_name}, für den {turniername} am {datum} ist ein Platz frei geworden und du "
-     "kannst von der Warteliste nachrücken (Klasse: {klasse}). Gib uns bitte kurz Bescheid, "
+     "kannst von der Warteliste nachrücken (Klasse: {klasse}). **Gib uns bitte kurz Bescheid**, "
      "ob du teilnimmst. Viele Grüße, {kontakt_name} ({vereinsname})",
      "whatsapp", "string", "WhatsApp-Vorlage: Wartelisten-Nachrücker"),
     ("whatsapp_helper_body",
      "Hallo {first_name}, vielen Dank, dass du uns beim {turniername} am {datum} in {ort} "
-     "hilfst. Aufgabe: {aufgabe}, von {von} bis {bis} Uhr. Bitte melde dich vor Beginn bei "
-     "{kontakt_name} ({kontakt_telefon}). Viele Grüße, {vereinsname}",
+     "hilfst. Aufgabe: {aufgabe}, von {von} bis {bis} Uhr. **Bitte melde dich vor Beginn** bei "
+     "{kontakt_name} ([{kontakt_telefon}](tel:{kontakt_telefon})). Viele Grüße, {vereinsname}",
      "whatsapp", "string", "WhatsApp-Vorlage: Helfer-Bestätigung"),
     ("whatsapp_data_request_body",
      "Hallo {first_name}, auf deine Anfrage hier die Auskunft, welche Daten {vereinsname} über "
-     "dich gespeichert hat (Art. 15 DSGVO):\n\n{daten}\n\nDie IBAN ist bis auf die letzten "
-     "vier Stellen unkenntlich gemacht. Du kannst jederzeit Berichtigung oder Löschung "
+     "dich gespeichert hat (Art. 15 DSGVO):\n\n{daten}\n\n*Die IBAN ist bis auf die letzten "
+     "vier Stellen unkenntlich gemacht.* Du kannst jederzeit Berichtigung oder Löschung "
      "verlangen. Viele Grüße, {kontakt_name}",
      "whatsapp", "string", "WhatsApp-Vorlage: Datenauskunft (Mitglieder)"),
     ("email_tpl_tournament_announce_subject",
@@ -215,9 +219,10 @@ DEFAULT_SETTINGS = [
      "Ort: {ort}\n"
      "Klassen: {klassen}\n"
      "Startgeld: {startgeld}\n"
-     "Anmeldung bis: {anmeldefrist}\n\n"
-     "Alle weiteren Informationen findet ihr in der beigefügten Ausschreibung.\n\n"
-     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}",
+     "**Anmeldung bis: {anmeldefrist}**\n\n"
+     "Alle weiteren Informationen findet ihr in der beigefügten Ausschreibung. Fragen gerne an "
+     "[{kontakt_email}](mailto:{kontakt_email}).\n\n"
+     "Mit sportlichen Grüßen\n{kontakt_name}\n{vereinsname}\n\n{logo}",
      "email", "string", "E-Mail-Vorlage: Text Turnierankündigung"),
     # behavior
     ("waitlist_mode", "auto", "behavior", "string",

@@ -28,26 +28,30 @@ def email_validator(value) -> str | None:
 DATE_FMT = "dd.MM.yyyy"
 
 
-class DateField(QLineEdit):
-    """Date in DD.MM.YYYY, typed directly into the pre-formatted mask __.__.____ or picked from
-    the calendar (button at the right). With allow_empty the field may stay blank (no date)."""
-    EMPTY = QDate(1900, 1, 1)
-    dateChanged = Signal(QDate)
+class PasswordField(QLineEdit):
+    """Line edit with an inline eye icon button to toggle password visibility."""
+    TOGGLE_ICON_ON = QIcon(theme.pixmap("eye", theme.current()["text2"], 14))
+    TOGGLE_ICON_OFF = QIcon(theme.pixmap("eye_off", theme.current()["text2"], 14))
 
-    def __init__(self, parent=None, allow_empty: bool = True):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.allow_empty = allow_empty
-        self.setInputMask("99.99.9999;_")
-        self.setMinimumWidth(130)
-        self._last = self.EMPTY                 # last complete, valid date (for dateChanged)
-        self._popup = None
-        self._cal_action = self.addAction(QIcon(), QLineEdit.ActionPosition.TrailingPosition)
-        self._cal_action.setToolTip("Kalender öffnen")
-        self._cal_action.triggered.connect(self.show_calendar)
-        theme.notifier.changed.connect(self._update_icon)
-        self._update_icon()
-        self.textChanged.connect(self._on_text)
-        self.editingFinished.connect(self._on_finished)
+        self.setEchoMode(QLineEdit.EchoMode.Password)
+        self._toggle_action = self.addAction(self.TOGGLE_ICON_ON, QLineEdit.ActionPosition.TrailingPosition)
+        self._toggle_action.setToolTip("Passwort anzeigen")
+        self._toggle_action.triggered.connect(self._on_toggle)
+
+    def _on_toggle(self):
+        on = self.echoMode() == QLineEdit.EchoMode.Password
+        self.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password)
+        self._toggle_action.setIcon(self.TOGGLE_ICON_OFF if on else self.TOGGLE_ICON_ON)
+        self._toggle_action.setToolTip("Passwort verbergen" if on else "Passwort anzeigen")
+
+    def setEchoMode(self, mode: QLineEdit.EchoMode) -> None:
+        super().setEchoMode(mode)
+        # Update icon based on current mode
+        on = mode == QLineEdit.EchoMode.Password
+        self._toggle_action.setIcon(self.TOGGLE_ICON_OFF if on else self.TOGGLE_ICON_ON)
+        self._toggle_action.setToolTip("Passwort verbergen" if on else "Passwort anzeigen")
 
     def _update_icon(self):
         self._cal_action.setIcon(QIcon(theme.pixmap("calendar", theme.current()["text2"], 16)))

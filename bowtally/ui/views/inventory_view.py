@@ -128,6 +128,7 @@ class InventoryItemDialog(RecordDialog):
         f.add("unit_price", "Einzelpreis", AmountField(), required=True)
         f.add("quantity", "Anzahl", quantity)
         f.add("total", "Gesamtpreis", QLineEdit(), short=True)
+        f.fields["total"].widget.setAlignment(Qt.AlignmentFlag.AlignRight)
         f.add("use_in_course", "Parcoursplanung", QCheckBox("Für Parcoursplanung verwenden"))
         f.add("active", "Status", QCheckBox("Aktiv"))
         f.fields["total"].set_read_only(True)
