@@ -454,6 +454,7 @@ class FeeGroup(Base):
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     membership_type_id: Mapped[int | None] = mapped_column(Integer,
           ForeignKey("membership_types.id"), nullable=True)
+    membership_type: Mapped["MembershipType | None"] = relationship()
 
 
 class MembershipType(Base):

@@ -1,19 +1,22 @@
 # -*- coding: utf-8 -*-
 """Member master data, helper history and import."""
 import re
-import datetime as dt
-from typing import Callable
+import shutil
+import uuid
+from datetime import date
+from pathlib import Path
 
-from sqlalchemy import select, func
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
 
 from bowtally import config
 from bowtally.database.engine import session_scope
 from bowtally.database.models import (FeeGroup, Member, MemberFile, MemberFunction,
-                                      MemberHelperHistory, MemberPayment, Tournament)
+                                      MemberHelperHistory, MembershipType, MemberPayment,
+                                      Tournament, TournamentHelper)
 from bowtally.services import ValidationError
 
 FILES_DIR = "member_files"      # below the app data folder: member_files/<member id>/<file>
+
 TEXT_FIELDS = ("member_number", "first_name", "last_name", "street", "address_extra",
                "postal_code", "city",
                "phone", "email", "notes", "account_holder", "iban", "bic", "bank_name",
@@ -29,19 +32,26 @@ BOOL_FIELDS = ("info_by_mail", "is_tournament_helper", "active", "consent_given"
                "sepa_direct_debit", "fee_exempt", "competition_eligible", "sport_active",
                "referee_qualified", "range_officer_qualified", "photo_consent",
                "additional_function")
-FLOAT_FIELDS = ("fee_amount")
+FLOAT_FIELDS = ("fee_amount",)
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# value lists of the member dialog; the combos stay editable, so free text is possible
 MEMBERSHIP_STATUS_CHOICES = ["aktiv", "passiv", "ruhend", "ausgetreten", "verstorben"]
 MEMBERSHIP_STATUS_KINDS = {"aktiv": "success", "passiv": "neutral", "ruhend": "warning",
                            "ausgetreten": "muted", "verstorben": "muted"}
 INACTIVE_STATUSES = ("ausgetreten", "verstorben")
-MEMBERSHIP_TYPE_CHOICES = ["Vollmitglied", "Fördermitglied", "Jugendmitglied", "Ehrenmitglied", "Passives Mitglied"]
+MEMBERSHIP_TYPE_CHOICES = ["Vollmitglied", "Fördermitglied", "Jugendmitglied",
+                           "Ehrenmitglied", "Passives Mitglied"]
 DEPARTMENT_CHOICES = ["Bogen", "Luftgewehr", "Blasrohr"]
 DUAL_MEMBERSHIP_CHOICES = ["Erstverein", "Zweitverein"]
 PAYMENT_METHOD_CHOICES = ["SEPA-Lastschrift", "Überweisung", "Bar"]
 PAYMENT_INTERVAL_CHOICES = ["jährlich", "halbjährlich", "vierteljährlich", "monatlich"]
 PAYMENT_STATUS_CHOICES = ["offen", "bezahlt", "Rückstand"]
 PAYMENT_STATUS_KINDS = {"offen": "warning", "bezahlt": "success", "Rückstand": "danger"}
+FUNCTION_CHOICES = ["Vorsitzender", "stv. Vorsitzender", "Kassierer", "Schriftführer",
+                    "Trainer", "Mannschaftsführer", "Standaufsicht", "Schießleiter",
+                    "Waffenwart", "Sonstige"]
+
 
 def is_valid_iban(iban: str) -> bool:
     """Empty is valid (optional field); otherwise ISO 13616 check digits (mod 97)."""
@@ -73,7 +83,7 @@ def next_member_number() -> str:
 
 
 def list_members(include_inactive: bool = True, only_helpers: bool = False,
-                payment_status: str | None = None) -> list[Member]:
+                 payment_status: str | None = None) -> list[Member]:
     """`payment_status`: only members whose fee status is this value (offen/bezahlt/Rückstand)."""
     with session_scope() as s:
         q = select(Member).order_by(Member.last_name, Member.first_name)
@@ -105,6 +115,8 @@ def _validate(s, data: dict, member_id: int | None = None) -> None:
     email = (data.get("email") or "").strip()
     if email and not _EMAIL_RE.match(email):
         raise ValidationError("Bitte eine gültige E-Mail-Adresse eingeben")
+    if not is_valid_iban(data.get("iban") or ""):
+        raise ValidationError("Die IBAN ist ungültig")
     fee = data.get("fee_amount")
     if fee not in (None, "") and float(fee) < 0:
         raise ValidationError("Der Beitrag darf nicht negativ sein")
@@ -174,9 +186,10 @@ def delete_member(member_id: int) -> None:
             raise ValidationError("Das Mitglied war bereits bei Turnieren eingesetzt und kann "
                                   "nicht gelöscht werden. Bitte stattdessen als inaktiv markieren.")
         s.delete(s.get(Member, member_id))
-        shutil.rmtree(config.APP_DATA_DIR / FILES_DIR / str(member_id), ignore_errors=True)
+    shutil.rmtree(config.APP_DATA_DIR / FILES_DIR / str(member_id), ignore_errors=True)
 
 
+# ---------------------------------------------------------------- files
 def list_member_files(member_id: int) -> list[MemberFile]:
     with session_scope() as s:
         return s.scalars(select(MemberFile).where(MemberFile.member_id == member_id)
@@ -198,6 +211,7 @@ def add_member_file(member_id: int, source) -> MemberFile:
         if s.get(Member, member_id) is None:
             raise ValidationError("Mitglied nicht gefunden.")
         target = config.APP_DATA_DIR / stored_path
+        target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         stored = MemberFile(member_id=member_id, filename=source.name, stored_path=stored_path,
                             size_bytes=target.stat().st_size)
@@ -211,7 +225,7 @@ def remove_member_file(file_id: int) -> None:
         stored = s.get(MemberFile, file_id)
         path = member_file_path(stored)
         s.delete(stored)
-        path.unlink(missing_ok=True)
+    path.unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- helper history
@@ -229,7 +243,7 @@ def helper_hours(member_id: int, today: date | None = None) -> dict[int, float]:
     totals = {year: 0.0, year - 1: 0.0}
     for h in list_history(member_id):
         if h.date and h.date.year in totals and h.hours:
-            totals[h.year] += float(h.hours)
+            totals[h.date.year] += float(h.hours)
     return totals
 
 
@@ -251,7 +265,7 @@ def _apply_history(s, h: MemberHelperHistory, data: dict) -> None:
                 MemberHelperHistory.tournament_id == tournament_id,
                 MemberHelperHistory.id != h.id)):
             raise ValidationError("Für dieses Turnier gibt es bereits einen Eintrag")
-        h.tournament_id = tournament_id
+    h.tournament_id = tournament_id
     h.is_manual = True
     h.tournament_name = name
     h.date = data.get("date")
@@ -291,31 +305,6 @@ def list_fee_groups() -> list[FeeGroup]:
         return s.scalars(select(FeeGroup).order_by(FeeGroup.sort_order, FeeGroup.name)).all()
 
 
-def get_fee_group(fg_id: int) -> FeeGroup | None:
-    with session_scope() as s:
-        return s.get(FeeGroup, fg_id)
-
-
-def get_fee_group_with_type(fg_id: int) -> dict:
-    """Holt ein FeeGroup mit zugehörigem MembershipType-Namen."""
-    from sqlalchemy.orm import joinedload
-    from bowtally.database.models import FeeGroup, MembershipType
-    fg = session.get(FeeGroup, fg_id)
-    if fg and fg.membership_type:
-        return {"fee_group": fg, "membership_type_name": fg.membership_type.name}
-    return {"fee_group": fg, "membership_type_name": "-"}
-
-
-def set_fee_group_membership(fg_id: int, mt_id: int) -> None:
-    """Setzt den Membership-Type für eine Beitragsgruppe."""
-    from bowtally.database.engine import session_scope
-    with session_scope() as session:
-        fg = session.get(FeeGroup, fg_id)
-        if fg:
-            fg.membership_type_id = mt_id
-            session.commit()
-
-
 def save_fee_group(name: str, amount, group_id: int | None = None,
                    interval: str | None = None, membership_type_id: int | None = None) -> FeeGroup:
     name = (name or "").strip()
@@ -343,6 +332,45 @@ def save_fee_group(name: str, amount, group_id: int | None = None,
         return group
 
 
+# ---------------------------------------------------------------- membership types (settings)
+def list_membership_types(include_inactive: bool = False) -> list[MembershipType]:
+    with session_scope() as s:
+        q = select(MembershipType).order_by(MembershipType.sort_order, MembershipType.name)
+        if not include_inactive:
+            q = q.where(MembershipType.is_active == True)  # noqa: E712
+        return s.scalars(q).all()
+
+
+def save_membership_type(name: str, description: str | None = None,
+                         mt_id: int | None = None) -> MembershipType:
+    name = (name or "").strip()
+    if not name:
+        raise ValidationError("Der Name der Mitgliedschaftsart darf nicht leer sein.")
+    with session_scope() as s:
+        twin = s.scalar(select(MembershipType.id).where(
+            func.lower(MembershipType.name) == name.lower(), MembershipType.id != (mt_id or 0)))
+        if twin:
+            raise ValidationError(f"Die Mitgliedschaftsart „{name}“ gibt es schon.")
+        mt = MembershipType() if mt_id is None else s.get(MembershipType, mt_id)
+        if mt is None:
+            raise ValidationError("Mitgliedschaftsart nicht gefunden.")
+        mt.name = name
+        mt.description = (description or "").strip() or None
+        if mt_id is None:
+            mt.is_active = True
+            s.add(mt)
+        s.flush()
+        return mt
+
+
+def delete_membership_type(mt_id: int) -> None:
+    """Soft-delete: fee groups keep their stored reference, the type just stops showing up."""
+    with session_scope() as s:
+        mt = s.get(MembershipType, mt_id)
+        if mt:
+            mt.is_active = False
+
+
 def count_members_in_fee_group(name: str) -> int:
     with session_scope() as s:
         return s.scalar(select(func.count(Member.id)).where(Member.fee_group == name))
@@ -356,11 +384,105 @@ def delete_fee_group(group_id: int) -> None:
             s.delete(group)
 
 
-# ---------------------------------------------------------------- functions (club offices)
-FUNCTION_CHOICES = ["Vorsitzender", "stv. Vorsitzender", "Kassierer", "Schriftführer",
-                    "Trainer", "Mannschaftsführer", "Standaufsicht", "Schießleiter",
-                    "Waffenwart", "Sonstige"]
+# ---------------------------------------------------------------- payments
+def current_period(interval: str | None, today: date | None = None) -> str:
+    """Label of the fee period `today` falls in, e.g. "2026", "1. Halbjahr 2026", "Q3 2026",
+    "11/2026". An unknown or empty interval counts as yearly."""
+    today = today or date.today()
+    if interval == "halbjährlich":
+        return f"{1 if today.month <= 6 else 2}. Halbjahr {today.year}"
+    if interval == "vierteljährlich":
+        return f"Q{(today.month - 1) // 3 + 1} {today.year}"
+    if interval == "monatlich":
+        return f"{today.month:02d}/{today.year}"
+    return str(today.year)
 
+
+def create_due_payments(today: date | None = None) -> dict:
+    """One open payment per active, non-exempt member with a fee for the current period of the
+    member's interval; members that already have a payment for that period are skipped.
+    Idempotent, so the button can be pressed any time. Returns {created, existing, skipped}."""
+    today = today or date.today()
+    result = {"created": 0, "existing": 0, "skipped": 0}
+    with session_scope() as s:
+        for m in s.scalars(select(Member).where(Member.active == True)):     # noqa: E712
+            if m.fee_exempt or not m.fee_amount or float(m.fee_amount) <= 0:
+                result["skipped"] += 1
+                continue
+            period = current_period(m.payment_interval, today)
+            if s.scalar(select(MemberPayment.id).where(MemberPayment.member_id == m.id,
+                                                       MemberPayment.period == period)):
+                result["existing"] += 1
+                continue
+            s.add(MemberPayment(member_id=m.id, date=today, amount=float(m.fee_amount),
+                                status="offen", period=period))
+            s.flush()
+            _refresh_payment_state(s, m.id)
+            result["created"] += 1
+    return result
+
+
+def list_payments(member_id: int) -> list[MemberPayment]:
+    with session_scope() as s:
+        return s.scalars(select(MemberPayment).where(MemberPayment.member_id == member_id)
+                         .order_by(MemberPayment.date.desc(), MemberPayment.id.desc())).all()
+
+
+def _refresh_payment_state(s, member_id: int) -> None:
+    """Member status and last payment date follow the list: no second place to maintain."""
+    rows = s.scalars(select(MemberPayment).where(MemberPayment.member_id == member_id)
+                     .order_by(MemberPayment.date.desc(), MemberPayment.id.desc())).all()
+    member = s.get(Member, member_id)
+    if member is None:
+        return
+    member.payment_status = rows[0].status if rows else "offen"
+    paid = [r.date for r in rows if r.status == "bezahlt"]
+    member.last_payment_date = max(paid) if paid else None
+
+
+def _apply_payment(p: MemberPayment, data: dict) -> None:
+    if not isinstance(data.get("date"), date):
+        raise ValidationError("Das Datum der Zahlung ist Pflicht")
+    amount = data.get("amount")
+    amount = 0 if amount in (None, "") else float(amount)
+    if amount < 0:
+        raise ValidationError("Der Betrag darf nicht negativ sein")
+    status = (data.get("status") or "offen").strip()
+    if status not in PAYMENT_STATUS_CHOICES:
+        raise ValidationError("Unbekannter Zahlungsstatus")
+    p.date, p.amount, p.status = data["date"], amount, status
+    p.period = (data.get("period") or "").strip() or None
+    p.notes = (data.get("notes") or "").strip() or None
+
+
+def add_payment(member_id: int, data: dict) -> MemberPayment:
+    with session_scope() as s:
+        p = MemberPayment(member_id=member_id)
+        _apply_payment(p, data)
+        s.add(p)
+        s.flush()
+        _refresh_payment_state(s, member_id)
+        return p
+
+
+def update_payment(payment_id: int, data: dict) -> None:
+    with session_scope() as s:
+        p = s.get(MemberPayment, payment_id)
+        _apply_payment(p, data)
+        s.flush()
+        _refresh_payment_state(s, p.member_id)
+
+
+def delete_payment(payment_id: int) -> None:
+    with session_scope() as s:
+        p = s.get(MemberPayment, payment_id)
+        member_id = p.member_id
+        s.delete(p)
+        s.flush()
+        _refresh_payment_state(s, member_id)
+
+
+# ---------------------------------------------------------------- functions (club offices)
 def list_functions(member_id: int) -> list[MemberFunction]:
     with session_scope() as s:
         return s.scalars(select(MemberFunction).where(MemberFunction.member_id == member_id)
@@ -385,9 +507,29 @@ def _apply_function(f: MemberFunction, data: dict) -> None:
     f.notes = (data.get("notes") or "").strip() or None
 
 
+UNIQUE_FUNCTIONS = ("Vorsitzender", "stv. Vorsitzender", "Kassierer", "Schriftführer")
+
+
+def _check_function_uniqueness(s, function_name: str, member_id: int,
+                               exclude_function_id: int | None = None) -> None:
+    """Club offices in UNIQUE_FUNCTIONS may only be held by one member at a time; a member
+    may still hold several (different) offices simultaneously."""
+    if function_name not in UNIQUE_FUNCTIONS:
+        return
+    today = date.today()
+    holder = s.scalar(select(MemberFunction.id).where(
+        MemberFunction.function == function_name,
+        MemberFunction.member_id != member_id,
+        MemberFunction.id != (exclude_function_id or 0),
+        (MemberFunction.end_date.is_(None)) | (MemberFunction.end_date >= today)))
+    if holder:
+        raise ValidationError(f"Die Funktion „{function_name}“ ist bereits einem anderen "
+                              "Mitglied zugeordnet.")
+
+
 def add_function(member_id: int, data: dict) -> MemberFunction:
     with session_scope() as s:
-        _check_function_uniqueness(data.get("function") or "", exclude_member_id=member_id)
+        _check_function_uniqueness(s, (data.get("function") or "").strip(), member_id)
         f = MemberFunction(member_id=member_id)
         _apply_function(f, data)
         s.add(f)
@@ -395,34 +537,11 @@ def add_function(member_id: int, data: dict) -> MemberFunction:
         return f
 
 
-def _check_function_uniqueness(function_name: str, exclude_member_id: int | None = None) -> None:
-    """Sichert, dass eine Funktion nur einmal vergeben wird."""
-    with session_scope() as s:
-        existing = s.scalars(
-            select(MemberFunction).where(MemberFunction.function == function_name)
-        ).all()
-        # Filter aktuell aktive Funktionentragungen (ohne Enddatum oder Zukunft)
-        today = date.today()
-        conflicting = [
-            f for f in existing
-            if f.end_date is None or f.end_date >= today
-        ]
-        # Mitgliedern, die selbst die Funktion beantragen, außer exclude_member_id
-        conflicting = [f for f in conflicting if f.member_id != exclude_member_id]
-        if conflicting:
-            raise ValidationError(
-                f"Die Funktion „{function_name}“ ist bereits einem anderen Mitglied zugeordnet."
-            )
-
-
 def update_function(function_id: int, data: dict) -> None:
     with session_scope() as s:
-        _apply_function(s.get(MemberFunction, function_id), data)
-
-
-def update_function(function_id: int, data: dict) -> None:
-    with session_scope() as s:
-        _apply_function(s.get(MemberFunction, function_id), data)
+        f = s.get(MemberFunction, function_id)
+        _check_function_uniqueness(s, (data.get("function") or "").strip(), f.member_id, function_id)
+        _apply_function(f, data)
 
 
 def delete_function(function_id: int) -> None:
@@ -432,14 +551,11 @@ def delete_function(function_id: int) -> None:
 
 # ---------------------------------------------------------------- data request (Art. 15 DSGVO)
 def mask_iban(iban: str) -> str:
-    """Empty is valid (optional field); otherwise ISO 13616 check digits (mod 97)."""
-    iban = (iban or "").replace(" ", "").upper()
-    if not iban:
-        return True
-    if len(iban) < 15 or not iban.isalnum():
-        return False
-    moved = iban[4:] + iban[:4]
-    return int("".join(str(int(c, 36)) for c in moved)) % 97 == 1
+    """All characters except the last four become '*', grouped in fours from the right."""
+    compact = "".join((iban or "").split()).upper()
+    masked = "*" * max(len(compact) - 4, 0) + compact[-4:]
+    groups = [masked[max(end - 4, 0):end] for end in range(len(masked), 0, -4)]
+    return " ".join(reversed(groups))
 
 
 def _yes_no(value: bool) -> str:
@@ -457,7 +573,7 @@ def data_summary(member_id: int) -> str:
     fmt = lambda d: f"{d:%d.%m.%Y}" if d else ""  # noqa: E731
     money = lambda v: f"{float(v):.2f} €".replace(".", ",") if v is not None else ""  # noqa: E731
     address = ", ".join(filter(None, [m.street, m.address_extra,
-                                      " ".join(filter(None, [m.postal_code, m.city]))])
+                                      " ".join(filter(None, [m.postal_code, m.city]))]))
     consent = _yes_no(m.consent_given) + (f" (seit {fmt(m.consent_date)})" if m.consent_date else "")
     sections = [
         ("Stammdaten", [
@@ -466,6 +582,7 @@ def data_summary(member_id: int) -> str:
             ("Geburtstag", fmt(m.birthday)), ("Mitglied seit", fmt(m.member_since)),
             ("Gekündigt zum", fmt(m.cancelled_on)), ("Status", member_status(m)),
             ("Notizen", m.notes), ("Infos per E-Mail", _yes_no(m.info_by_mail)),
+            ("Turnierhelfer", _yes_no(m.is_tournament_helper)),
             ("Einwilligung Datenverarbeitung", consent),
             ("Einwilligung Fotoveröffentlichung", _yes_no(m.photo_consent))]),
         ("Mitgliedschaft", [
@@ -494,19 +611,7 @@ def data_summary(member_id: int) -> str:
             ("Einzugsermächtigung", _yes_no(m.sepa_direct_debit) if m.iban else ""),
             ("SEPA-Mandatsreferenz", m.sepa_mandate_ref),
             ("Datum der Mandatserteilung", fmt(m.sepa_mandate_date))]),
-        ("Helferhistorie", [
-            ("Datum", lambda d: d.strftime("%d.%m.%Y")),
-            ("Rolle", lambda h: h.role),
-            ("Stunden", lambda h: f"{h.hours:.1f} Std." if h.hours is not None else ""),
-            ("Tunier", h.tournament_name),
-            ("Rolle", h.role)]),
-        ("Helferhistorie", [
-            ("Datum", lambda d: d.strftime("%d.%m.%Y")),
-            ("Rolle", lambda h: h.role),
-            ("Stunden", lambda h: f"{h.hours:.1f} Std." if h.hours is not None else ""),
-            ("Tunier", h.tournament_name),
-            ("Rolle", lambda h: h.role)]),
-        ("Dateien", lambda: [f.filename for f in m.files])]
+    ]
     blocks = [f"{title}\n" + "\n".join(f"{label}: {value}" for label, value in rows if value)
               for title, rows in sections]
     if payments:
@@ -522,7 +627,7 @@ def data_summary(member_id: int) -> str:
     if history:
         lines = [f"- {fmt(h.date) or 'ohne Datum'}: {h.tournament_name}"
                  + (f", {h.role}" if h.role else "")
-                 + (f", {h.hours:.1f} Std." if h.hours is not None else "")
+                 + (f", {h.hours:.1f}".replace(".", ",") + " Std." if h.hours is not None else "")
                  for h in history]
         blocks.append("Helferhistorie\n" + "\n".join(lines))
     if file_names:
@@ -543,7 +648,7 @@ def import_members(records: list[dict], strategy: str) -> dict:
             if not existing:
                 existing = s.scalars(select(Member).where(
                     Member.first_name == first, Member.last_name == last)).first()
-            if not existing:
+            if existing:
                 if strategy == "skip":
                     skipped += 1
                     continue

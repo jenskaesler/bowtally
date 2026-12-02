@@ -209,6 +209,7 @@ class SettingsDialog(QDialog):
             ("contacts", self._contacts_tab()),
             ("bank",     self._bank_tab()),
             ("fee_groups", self._fee_groups_tab()),
+            ("membership_types", self._membership_types_tab()),
             ("design",   self._design_tab()),
             ("behavior", self._category_tab("behavior", "print",
                                             extra=self._behavior_extra())),
@@ -1188,7 +1189,7 @@ class SettingsDialog(QDialog):
         return page
 
     def _reload_fee_groups(self):
-        groups = ms.list_fee_groups_with_type()
+        groups = ms.list_fee_groups()
         t = self._fee_group_table
         t.setRowCount(len(groups))
         self._fee_groups = {g.id: g for g in groups}
@@ -1210,7 +1211,7 @@ class SettingsDialog(QDialog):
         return None if item is None else self._fee_groups.get(item.data(Qt.ItemDataRole.UserRole))
 
     def _ask_fee_group(self, title: str, group=None):
-        """Small dialog with name, amount and interval; returns their values or None."""
+        """Small dialog with name, amount, interval and membership type; returns their values or None."""
         from bowtally.ui.components.form_field import CurrencyField, Form
         dialog = QDialog(self)
         dialog.setWindowTitle(title)
@@ -1222,9 +1223,15 @@ class SettingsDialog(QDialog):
         for value in ms.PAYMENT_INTERVAL_CHOICES:
             interval.addItem(value, value)
         form.add("interval", "Zahlungsintervall", interval)
+        membership_cb = QComboBox()
+        membership_cb.addItem("(ohne)", None)
+        for mt in ms.list_membership_types():
+            membership_cb.addItem(mt.name, mt.id)
+        form.add("membership_type_id", "Mitgliedschaftsart", membership_cb)
         form.set_values({"name": group.name if group else "",
                          "amount": float(group.amount) if group else 0.0,
-                         "interval": group.interval if group else None})
+                         "interval": group.interval if group else None,
+                         "membership_type_id": group.membership_type_id if group else None})
         baseline = form.snapshot()
         buttons = QHBoxLayout()
         buttons.addStretch()
@@ -1256,7 +1263,8 @@ class SettingsDialog(QDialog):
 
     def _save_fee_group(self, values: dict, group_id: int | None = None):
         try:
-            ms.save_fee_group(values["name"], values["amount"], group_id, values["interval"])
+            ms.save_fee_group(values["name"], values["amount"], group_id, values["interval"],
+                              values.get("membership_type_id"))
         except ValidationError as exc:
             show_error(self, exc, "Beitragsgruppe konnte nicht gespeichert werden")
             return
@@ -1275,6 +1283,112 @@ class SettingsDialog(QDialog):
             return
         ms.delete_fee_group(group_id)
         self._reload_fee_groups()
+
+    # ---------------------------------------------------------------- membership types
+    def _membership_types_tab(self) -> QWidget:
+        """Membership types are stored right away; they do not use the Speichern button."""
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        box = QGroupBox("Mitgliedschaftsarten")
+        box_lay = QVBoxLayout(box)
+        box_lay.addWidget(QLabel(
+            "Mitgliedschaftsarten stehen im Mitglied unter <b>Mitgliedsart</b> zur Auswahl und "
+            "können einer Beitragsgruppe zugeordnet werden.", objectName="pageSubtitle",
+            wordWrap=True))
+        self._membership_type_table = QTableWidget(0, 2)
+        t = self._membership_type_table
+        t.setHorizontalHeaderLabels(["Mitgliedschaftsart", "Beschreibung"])
+        t.verticalHeader().hide()
+        t.setShowGrid(False)
+        t.setAlternatingRowColors(True)
+        t.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        t.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        t.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
+        t.horizontalHeader().setStretchLastSection(True)
+        t.itemDoubleClicked.connect(lambda _i: self._edit_membership_type())
+        box_lay.addWidget(t, 1)
+        buttons = QHBoxLayout()
+        buttons.addWidget(button("Neu", self._add_membership_type, "primary"))
+        buttons.addWidget(button("Bearbeiten", self._edit_membership_type))
+        buttons.addWidget(button("Löschen", self._delete_membership_type))
+        buttons.addStretch()
+        box_lay.addLayout(buttons)
+        lay.addWidget(box, 1)
+        self._reload_membership_types()
+        return page
+
+    def _reload_membership_types(self):
+        types = ms.list_membership_types(include_inactive=True)
+        t = self._membership_type_table
+        t.setRowCount(len(types))
+        self._membership_types = {mt.id: mt for mt in types}
+        for row, mt in enumerate(types):
+            for col, text in enumerate([mt.name, mt.description or "–"]):
+                item = QTableWidgetItem(text)
+                item.setData(Qt.ItemDataRole.UserRole, mt.id)
+                t.setItem(row, col, item)
+        t.resizeColumnsToContents()
+
+    def _selected_membership_type(self):
+        row = self._membership_type_table.currentRow()
+        item = self._membership_type_table.item(row, 0) if row >= 0 else None
+        return None if item is None else self._membership_types.get(item.data(Qt.ItemDataRole.UserRole))
+
+    def _ask_membership_type(self, title: str, mt=None):
+        from bowtally.ui.components.form_field import Form
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        form = Form(label_width=140, combo_width=180)
+        form.add("name", "Mitgliedschaftsart", QLineEdit(), required=True)
+        form.add("description", "Beschreibung", QLineEdit())
+        form.set_values({"name": mt.name if mt else "", "description": mt.description if mt else ""})
+        baseline = form.snapshot()
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        save = button("Speichern", None, "primary")
+        save.setEnabled(False)
+        form.changed.connect(lambda: save.setEnabled(form.snapshot() != baseline))
+        save.clicked.connect(lambda: dialog.accept() if form.validate() else None)
+        buttons.addWidget(save)
+        buttons.addWidget(button("Abbrechen", dialog.reject))
+        lay = QVBoxLayout(dialog)
+        lay.addWidget(form)
+        lay.addLayout(buttons)
+        if not dialog.exec():
+            return None
+        return form.values()
+
+    def _add_membership_type(self):
+        values = self._ask_membership_type("Neue Mitgliedschaftsart")
+        if values:
+            self._save_membership_type(values)
+
+    def _edit_membership_type(self):
+        mt = self._selected_membership_type()
+        if mt is None:
+            return
+        values = self._ask_membership_type("Mitgliedschaftsart bearbeiten", mt)
+        if values:
+            self._save_membership_type(values, mt.id)
+
+    def _save_membership_type(self, values: dict, mt_id: int | None = None):
+        try:
+            ms.save_membership_type(values["name"], values["description"], mt_id)
+        except ValidationError as exc:
+            show_error(self, exc, "Mitgliedschaftsart konnte nicht gespeichert werden")
+            return
+        self._reload_membership_types()
+
+    def _delete_membership_type(self):
+        mt = self._selected_membership_type()
+        if mt is None:
+            return
+        if not ConfirmDialog.ask(self, "Mitgliedschaftsart löschen?",
+                                 f"„{mt.name}“ wird deaktiviert und steht nicht mehr zur Auswahl.",
+                                 "Löschen", destructive=True):
+            return
+        ms.delete_membership_type(mt.id)
+        self._reload_membership_types()
 
     def _inventory_categories_box(self) -> QGroupBox:
         """Categories are stored right away; they do not use the Speichern button."""
