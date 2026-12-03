@@ -184,7 +184,7 @@ def to_html(text: str | None, embed_images: bool = False) -> str:
 
 
 def to_reportlab(text: str | None, max_image_width: float = 150 * 72 / 25.4) -> str:
-    """Paragraph markup of reportlab (<b>, <i>, <strike>, <a>, <img>), lines separated by <br/>."""
+    """Paragraph markup of reportlab (<b>, <i>, <u>, <a>, <img>), lines separated by <br/>."""
     esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     def img(sp: Span) -> str:

@@ -18,7 +18,7 @@ EXPORT_TABLE_ORDER = [
     "app_settings", "club_profile", "scoring_rules", "bow_classes", "archers",
     "tournament_phases", "tournaments", "announcement_links", "calendar_events", "entry_fees",
     "tournament_participants",
-    "tournament_rounds", "scores", "fee_groups", "members", "member_functions",
+    "tournament_rounds", "scores", "membership_types", "fee_groups", "members", "member_functions",
     "member_payments", "tournament_helpers",
     "member_helper_history",
     "member_files", "archer_files",

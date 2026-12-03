@@ -11,16 +11,13 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 - **📋 Member‑Dialog** — Die beiden Rollen‑Checkboxen *Funktion* und *Helfer* steuern nun je einen eigenen Bereich im Tab „Funktionen und Helfer“. Wird keine Rolle gesetzt, werden die Bereiche und der Tab selbst ausgeblendet; setzt man eine Rolle, erscheint nur der entsprechende Bereich. Die Tab‑Schaltflächen werden jeweils aktiviert/deaktiviert und zeigen passende Tooltips.
 - **📊 Inventur‑Dialog** — Das Feld „Gesamtpreis“ wird rechtsbündig formatiert.
 - **📧 Mail‑ und WhatsApp‑Templates** — Das Platzhalter‑ `{logo}` wird nun im HTML‑E‑Mail‑Body unter der Signatur als Vereins‑Logo‑Abbildung dargestellt; in WhatsApp‑Nachrichten entspricht es leer, da WhatsApp keine Bilder im Textfeld zeigen kann.
-- **👥 Vereinsvorstand & Beitragsgruppe** — In den Einstellungen steht nun ein weiteres Vorstands‑Feld für *Schriftführer/in* bereit (neben 1. und 2. Vorsitzender, Kassenwart). Zudem können Mitgliedsarten und Beitragsgruppen nun zueinander in Beziehung gesetzt werden; eine Mitgliedschaft kann mehreren Ämtern gleichzeitig besetzt werden.
+- **👥 Vereinsvorstand** — In den Einstellungen steht nun ein weiteres Vorstands‑Feld für *Schriftführer/in* bereit (neben 1./2. Vorsitzender, Kassenwart, Sportleiter, Bogenreferent).
+- **🧾 Mitgliedschaftsarten & Beitragsgruppen** — Mitgliedschaftsarten sind jetzt eine eigene, in den Einstellungen verwaltbare Liste (statt fest hinterlegter Werte); eine Beitragsgruppe kann optional einer Mitgliedschaftsart zugeordnet werden.
 - **🔐 Passwort-Sichtbarkeit in Einstellungen** — In allen Passwort-Feldern der Einstellungen steht nun ein Auge-Icon am rechten Rand; darüber hinaus kann das Passwort per Klick ein- und ausgeblendet werden. Die separate "Anzeigen"-Check‑Box in den Backup‑Einstellungen wurde dadurch überflüssig und entfernt.
+- **☑️ Mehrfachauswahl in Tabellen** — Listen und Tabellen in der ganzen App erlauben nun grundsätzlich die Auswahl mehrerer Zeilen (Strg/Shift-Klick), nicht mehr nur in Schützen und Teilnehmer.
 
 ### Geändert
-
-### Geändert
-
-### Geändert
-
-### Geändert
+- **💾 Speichern-Verhalten vereinheitlicht** — In allen Bearbeiten-Dialogen (Schütze, Mitglied, Helfer, Inventar, Preis, Bogenklasse, Parcours, Regelwerk, Zeitplan, Wertungskarten-Vorlage) sowie in den Seitenleisten-Formularen (Startgebühren, Check-in) ist der Speichern-Knopf jetzt nur aktiv, wenn es eine ungespeicherte Änderung gibt. Speichern schließt den Dialog nicht mehr automatisch — er bleibt offen, damit weiter bearbeitet werden kann; zum Schließen gibt es den Knopf *Schließen*.
 
 - **🪪 Profilkarte in weiteren Dialogen** — Wie bei den Mitgliedern zeigen jetzt auch die Dialoge
   für Schützen, Regelwerke, Bogenklassen und Inventar oben eine Karte mit Avatar (Initialen bzw.
@@ -96,6 +93,20 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
   vielen geöffneten und geschlossenen Ergebnislisten konnte das beim nächsten Farbwechsel
   abstürzen. Behoben, zusammen mit den neuen Tab-Symbolen auf dieselbe, bereits im Rest der App
   verwendete Art angebunden.
+- **⚙️ Installer führte die Datenbank-Migration nicht aus** — Der Installer ermittelte den Pfad
+  zur Nutzer-Datenbank falsch (ungültiger NSIS-Befehl) und übergab ihn nicht an den
+  Migrationslauf; nach einem Update fehlten neue Spalten (z. B. *Mitgliedsart* im Vereinsprofil)
+  und BowTally startete nicht mehr. Der Installer schreibt den Migrationsaufruf jetzt in ein
+  temporäres Python-Skript und übergibt die echte Datenbank-URL.
+- **🔑 Passwort-Felder konnten beim Öffnen abstürzen** — Das Augen-Symbol wurde vor der
+  eigentlichen Feld-Initialisierung verwendet; betroffen waren alle Passwort-Felder (Backup-ZIP,
+  Netzwerk-Anmeldung). Behoben.
+- **💾 Backup/Restore erfasste Mitgliedschaftsarten nicht** — Die neue Tabelle
+  *Mitgliedschaftsarten* fehlte in der Liste der gesicherten Tabellen und ging damit bei
+  Sicherung und Wiederherstellung verloren. Ergänzt.
+- **📇 Schriftführer-Kontakt wurde nicht gespeichert** — Eingaben im Feld *Schriftführer/in*
+  (Vereinsvorstand) wurden beim Speichern verworfen und beim nächsten Öffnen waren sie leer, ohne
+  Fehlermeldung. Behoben.
 
 ## [2026.11.8] – 2026-11-28
 

@@ -696,8 +696,8 @@ genug, dass jeder Tab ohne Scrollen sichtbar ist:</p>
       Zahlung und erscheint als Chip in der Profilkarte („Beitrag bezahlt“); die letzte Zahlung
       mit Status <i>bezahlt</i> ist das Datum der letzten Beitragszahlung. Zahlungen lassen sich
       erst nach dem ersten Speichern erfassen. Beitragsgruppen pflegst du unter Einstellungen
-      (Name, Betrag und Zahlungsintervall; Löschen lässt zugeordnete Mitglieder den Namen
-      behalten).</li>
+      (Name, Betrag, Zahlungsintervall und optional eine <i>Mitgliedschaftsart</i>; Löschen
+      lässt zugeordnete Mitglieder den Namen behalten).</li>
   <li><b>Sport</b> – Disziplinen, Sportgerät, Wettkampfklasse, Mannschaft, Leistungsniveau,
       Lizenz-/Passnummer, Trainer sowie Wettkampfberechtigung, sportlich aktiv und die
       Qualifikationen Kampfrichter und Schießleiter (Qualifikation heißt: darf die Rolle ausüben;
@@ -836,8 +836,14 @@ Ausschreibung (sofern der Text gepflegt ist).</p>
 Ausschreibungen und Urkunden. Unter <b>Standard-Kontaktperson</b> legst du
 fest, welche Vorstand-Rolle beim Erstellen neuer Turniere vorbelegt wird.</p>
 <h3>Vereinsvorstand</h3>
-<p>Vorname, Nachname, Telefon und E-Mail je Vorstandsrolle. Im Turnier-Assistenten
+<p>Vorname, Nachname, Telefon und E-Mail je Vorstandsrolle (1./2. Vorsitzender,
+Kassenwart, Sportleiter, Schriftführer, Bogenreferent). Im Turnier-Assistenten
 können diese Daten per Klick auf <b>Übernehmen</b> als Turnierkontakt übernommen werden.</p>
+<h3>Mitgliedschaftsarten</h3>
+<p>Verwaltet die Liste der Mitgliedsarten (z. B. Vollmitglied, Fördermitglied), die beim
+Mitglied unter <i>Mitgliedsart</i> zur Auswahl stehen. Eine Beitragsgruppe kann einer
+Mitgliedschaftsart zugeordnet werden (siehe „Beitragsgruppen“ unten); <b>Löschen</b>
+deaktiviert die Art nur, bereits zugeordnete Beitragsgruppen bleiben zugeordnet.</p>
 <a name="bankdaten"></a><h3>Bankdaten</h3>
 <p>IBAN, BIC und Verwendungszweck-Vorlage für Startgebühren-Überweisungen.
 Im Verwendungszweck können Platzhalter genutzt werden: <code>{name}</code> (Vor- und
