@@ -26,6 +26,7 @@ from bowtally.services import member_service as ms
 from bowtally.services import settings_service as ss
 from bowtally.ui import (burger_button, button, mark_dirty, restore_geom, save_geom, show_error,
                          theme)
+from bowtally.ui.components.toast import Toast
 
 CATEGORY_LABELS = {"ui": "Oberfläche", "print": "Druck", "behavior": "Verhalten",
                    "templates": "Textvorlagen", "advanced": "Protokollierung"}
