@@ -205,7 +205,8 @@ generieren</i>, <i>Auslosung starten</i>, <i>Unvollständige anzeigen</i>). Manc
 Aufgaben hakst du von Hand ab (z. B. „Parcours planen und aufbauen“,
 „Helfer einteilen“); andere erledigen sich automatisch, sobald die Daten
 vollständig sind. In der Phase <i>Abgeschlossen</i> bietet der Leitfaden
-<b>Alle Turnierdaten exportieren</b>, die Nachbesprechung und die Notizen
+<b>Alle Turnierdaten exportieren</b>, den <b>Turnierabschlussbericht erstellen</b>
+(siehe „Export“), die Nachbesprechung und die Notizen
 (siehe „Notizen &amp; Nachbesprechung“).</p>
 <p>Das <b>Turnier-Dashboard</b> zeigt dieselbe „Nächste Aufgabe“ und weitere
 Kennzahlen, siehe „Dashboard &amp; Logbuch“.</p>
@@ -1052,7 +1053,9 @@ mehrere CSV-Dateien. Nach dem Export bietet ein Hinweis <b>Öffnen</b> an.</p>
 <p>Verfügbar ist der Export u. a. bei Schützen, Helfern, Bogenklassen, Regelwerken, Inventar und
 der Rangliste (zusätzlich als PDF). In der Phase <i>Abgeschlossen</i> exportiert
 <b>Alle Turnierdaten exportieren</b> (Leitfaden) Teilnehmer, Ergebnisse, Rangliste,
-Startgebühren und Notizen.</p>
+Startgebühren und Notizen. <b>Turnierabschlussbericht erstellen</b> (Leitfaden) erstellt
+stattdessen ein PDF mit Ergebnissen, Preisen, Teilnehmer- und Gebührenstatistik, Helfer-
+Zusammenfassung und der Nachbesprechungs-Notiz; fehlt die Notiz, fragt BowTally vorher nach.</p>
 <h3>PDF-Dokumente</h3>
 <p>Jeder Ausdruck trägt unten rechts klein das BowTally-Logo, den Schriftzug
 „sponsored by BowTally“ und einen QR-Code zum BowTally-Repository auf GitHub (im PDF auch

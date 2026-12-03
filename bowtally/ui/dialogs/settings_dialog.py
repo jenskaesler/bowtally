@@ -405,7 +405,11 @@ class SettingsDialog(QDialog):
             values = {}
         values.update({k: self._value_of(w) for k, w in self.value_widgets.items()})
         club = {k: (e.toPlainText() if isinstance(e, (QPlainTextEdit, MarkdownEdit)) else e.text()).strip()
-                for k, e in self.club_edits.items()}
+                for k, e in self.club_edits.items()
+                if not isinstance(e, QComboBox)}
+        for k, w in self.value_widgets.items():
+            if isinstance(w, QComboBox) and hasattr(w, "_board_role"):
+                club[k] = w.currentData()   # member_id (int) or None
         club["logo_path"] = self._logo_path
         return {"values": values, "club": club, "nav": self._nav_order_json(),
                 "backup": self._backup_values()}
@@ -596,16 +600,67 @@ class SettingsDialog(QDialog):
         for i, (role_key, role_label) in enumerate(roles):
             box = QGroupBox(role_label)
             form = self._form(box)
-            for field, placeholder, label in (
-                (f"{role_key}_fname", "Vorname", "Vorname"),
-                (f"{role_key}_lname", "Nachname", "Nachname"),
-                (f"{role_key}_phone", "Telefonnummer", "Telefon"),
-                (f"{role_key}_email", "E-Mail-Adresse", "E-Mail"),
-            ):
-                edit = QLineEdit(club.get(field) or "")
-                edit.setPlaceholderText(placeholder)
-                self.club_edits[field] = edit
-                form.addRow(self._flbl(label), edit)
+            # Member-Picker (ComboBox) für diese Rolle
+            member_combo = QComboBox()
+            member_combo.setFixedWidth(SETTINGS_COMBO_W)
+            member_combo.setMinimumHeight(22)
+            member_combo.setProperty("_board_role", role_key)
+            member_combo.addItem("Bitte wählen", None)
+            members = ms.list_members(include_inactive=True, only_helpers=False)
+            for member in members:
+                member_combo.addItem(f"{member.last_name or ''}, {member.first_name or ''}", member.id)
+            current_member_id = club.get(f"{role_key}_member_id")
+            if current_member_id:
+                idx = member_combo.findData(current_member_id)
+                if idx >= 0:
+                    member_combo.setCurrentIndex(idx)
+
+            # Vor-/Nachname/Telefon/E-Mail als Textfelder (werden beim Speichern übernommen)
+            fname_edit = QLineEdit(club.get(f"{role_key}_fname") or "")
+            fname_edit.setPlaceholderText("Vorname")
+            self.club_edits[f"{role_key}_fname"] = fname_edit
+            lname_edit = QLineEdit(club.get(f"{role_key}_lname") or "")
+            lname_edit.setPlaceholderText("Nachname")
+            self.club_edits[f"{role_key}_lname"] = lname_edit
+            phone_edit = QLineEdit(club.get(f"{role_key}_phone") or "")
+            phone_edit.setPlaceholderText("Telefon")
+            self.club_edits[f"{role_key}_phone"] = phone_edit
+            email_edit = QLineEdit(club.get(f"{role_key}_email") or "")
+            email_edit.setPlaceholderText("E-Mail")
+            self.club_edits[f"{role_key}_email"] = email_edit
+
+            def _fill_from_member(member_id):
+                from bowtally.database.engine import session_scope
+                from bowtally.database.models import Member
+                with session_scope() as s:
+                    m = s.get(Member, member_id)
+                    if m:
+                        fname_edit.setText(m.first_name or "")
+                        lname_edit.setText(m.last_name or "")
+                        phone_edit.setText(m.phone or "")
+                        email_edit.setText(m.email or "")
+                    else:
+                        fname_edit.clear(); lname_edit.clear()
+                        phone_edit.clear(); email_edit.clear()
+
+            if current_member_id:
+                _fill_from_member(current_member_id)
+
+            # Bei Auswahl im Picker: Textfelder aus dem Mitglied befüllen
+            member_combo.currentIndexChanged.connect(
+                lambda _=0, cb=member_combo: _fill_from_member(cb.currentData()) if cb.currentData() else (
+                    fname_edit.clear(), lname_edit.clear(), phone_edit.clear(), email_edit.clear()
+                ))
+            self.value_widgets[f"{role_key}_member_id"] = member_combo
+            self.club_edits[f"{role_key}_email"] = email_edit
+
+            # Layout: Picker oben, dann Felder
+            form.addRow(self._flbl("Mitglied"), member_combo)
+            form.addRow(self._flbl("Vorname"), fname_edit)
+            form.addRow(self._flbl("Nachname"), lname_edit)
+            form.addRow(self._flbl("Telefon"), phone_edit)
+            form.addRow(self._flbl("E-Mail"), email_edit)
+
             row, col = divmod(i, 2)
             grid.addWidget(box, row, col)
         grid.setColumnStretch(0, 1)

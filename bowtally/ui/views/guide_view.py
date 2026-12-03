@@ -83,6 +83,7 @@ PHASE_TASKS = {
     ],
     "closed": [
         Task("Turnierdaten sichern", "export_all", "Alle Turnierdaten exportieren"),
+        Task("Turnierabschlussbericht erstellen", "closing_report", "Bericht erstellen"),
     ],
 }
 PHASE_CHECKS = {
@@ -95,7 +96,7 @@ PHASE_CHECKS = {
     "scoring": ["results_complete", "results_generated", "all_paid"],
     "closed": [],
 }
-DEBRIEF_KEY = "debrief_notes"
+DEBRIEF_KEY = ts.DEBRIEF_KEY
 
 
 def task_done(task: Task, checks: dict, checklist: dict) -> bool | None:

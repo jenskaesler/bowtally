@@ -78,6 +78,7 @@ flowchart LR
 - 🏆 **Ranglisten** – je Bogenklasse und gesamt, Podium hervorgehoben, „ex aequo" bei Gleichstand; Gleichstandsregeln je Regelwerk (Kills, X-Treffer, Treffer in der höchsten Wertung), Hinweis und Ergebniseingabe für ein nötiges Stechen (Spalte „Stechen“ in Liste, Export und PDF).
 - 📄 **Ergebnisliste** – druckfertiges PDF mit Deckblatt und Vereinslogo, eine Seite je Klasse; mit dem Erstellen werden Ergebniseingabe und Helfer gesperrt. Versand per E-Mail mit PDF im Anhang an die vorgemerkten Schützen.
 - 🥇 **Preis- und Siegerliste** – Rangliste mit zugewiesenen Preisen je Klasse als PDF.
+- 📊 **Turnierabschlussbericht** – im Leitfaden der Phase *Abgeschlossen*: ein PDF mit Ergebnissen und Preisen je Klasse, Teilnehmer- und Gebührenstatistik, Helfer-Zusammenfassung und der Nachbesprechungs-Notiz; fehlt die Notiz, fragt BowTally vor dem Export nach.
 - 🏷️ **Fußzeile und Watermark** – jeder PDF-Ausdruck hat dieselbe Fußzeile: links „Erstellt am:“ mit Zeitstempel, mittig die Seitenzahl, rechts BowTally-Logo, „sponsored by BowTally“ und ein kleiner QR-Code zum Repository; Urkunden tragen nur das Sponsoring.
 - 🖨️ **Druckfarben** – eigene Farben für alle PDF-Ausdrucke (Hauptfarbe, Sekundärfarbe, sekundärer Text, Rahmenlinien) unter Einstellungen → Turnierverwaltung → Allgemein, unabhängig vom App-Theme.
 - 📜 **Urkunden** – genau eine A4-Seite je Podiumsplatz und Klasse mit Rahmen, Vereinslogo, Siegel in Gold/Silber/Bronze, Name, Klasse, Punkten, Turniername sowie Unterschriftszeilen für 1. und 2. Vorsitzende/n (Ort/Datum darüber) als PDF; Podiumsplätze bekommen ihre Urkunde auf Wunsch mit der Ergebnis-Mail.
@@ -185,7 +186,7 @@ In der **Einschreibung** einchecken, im **Schießen** Ergebnisse eintragen.
 
 ### 6. Auswertung
 
-Ergebnisliste, Urkunden und Preis- und Siegerliste erstellen, Turnier abschließen.
+Ergebnisliste, Urkunden und Preis- und Siegerliste erstellen, Turnier abschließen, im Leitfaden den Turnierabschlussbericht erstellen.
 
 ---
 

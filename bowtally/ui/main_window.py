@@ -599,6 +599,25 @@ class MainWindow(QMainWindow):
         elif key == "export_all":
             run_export(self, f"Turnier_{t.name}{FORMATS[0][2]}", FORMATS[0][1],
                        tournament_sheets(t.id))
+        elif key == "closing_report":
+            self._create_closing_report(t.id)
+
+    def _create_closing_report(self, tournament_id: int):
+        from bowtally.reports.closing_report import build_closing_report
+        note = (ts.get_checklist_state(tournament_id).get(ts.DEBRIEF_KEY) or "").strip()
+        if not note and not ConfirmDialog.ask(
+                self, "Ohne Notiz exportieren?",
+                "Es wurde noch keine Nachbesprechung erfasst.\n\nTurnierabschlussbericht trotzdem "
+                "ohne Notiz erstellen?", "Ohne Notiz erstellen"):
+            return
+        try:
+            with busy():
+                path = build_closing_report(tournament_id)
+        except Exception as exc:
+            show_error(self, exc, "Turnierabschlussbericht konnte nicht erstellt werden")
+            return
+        Toast.show(self, "Turnierabschlussbericht erstellt", Toast.SUCCESS,
+                   ("Öffnen", lambda: open_path(self, path)))
 
     def _generate_announcement(self, tournament_id: int):
         from bowtally.reports.announcement import generate_announcement_pdf

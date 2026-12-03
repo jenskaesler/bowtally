@@ -30,6 +30,7 @@ CHECKLIST_ITEMS = {
     "results_published": "Ergebnisliste ausgehängt / versendet",
 }
 CHECKLIST_NOTES_KEY = "helpers_notes"
+DEBRIEF_KEY = "debrief_notes"  # Abschlussnotiz der "closed"-Phase, im Leitfaden editierbar
 
 BASE_FIELDS = ["name", "date", "location", "organizer", "num_targets", "shots_per_target",
                "scoring_rule_id", "start_groups", "description", "notes", "internal_notes",

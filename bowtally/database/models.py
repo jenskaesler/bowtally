@@ -81,6 +81,20 @@ class ClubProfile(Base):
     bow_ref_phone: Mapped[str | None] = mapped_column(Text)
     bow_ref_email: Mapped[str | None] = mapped_column(Text)
     membership_type: Mapped[str | None] = mapped_column(Text)  # z. B. "Vollmitglied", "Fördermitglied"
+    # Vereinsvorstand je als Mitglied verknüpft (ersetzt die Freitext-Felder oben); Name/Telefon/
+    # E-Mail werden aus dem verknüpften Mitglied gelesen, siehe settings_service.get_club_profile.
+    first_board_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
+    second_board_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
+    treasurer_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
+    secretary_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
+    sports_dir_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
+    bow_ref_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=_now, onupdate=_now)
 
 

@@ -8,8 +8,18 @@ from sqlalchemy import select
 
 from bowtally import config
 from bowtally.database.engine import session_scope
-from bowtally.database.models import AppSetting, ClubProfile
+from bowtally.database.models import AppSetting, ClubProfile, Member
 from bowtally.database.seed import DEFAULT_SETTINGS
+from bowtally.services import member_service as ms
+
+BOARD_ROLES = {
+    "first_board": "1. Vorsitzender/in",
+    "second_board": "2. Vorsitzender/in",
+    "treasurer": "Kassenwart/-in",
+    "sports_dir": "Sportleiter/in",
+    "secretary": "Schriftführer/in",
+    "bow_ref": "Bogenreferent/in",
+}
 
 KEY_PARTICIPANTS_PER_GROUP = "participants_per_group"
 KEY_COLOR_PRIMARY = "color_primary"
@@ -94,7 +104,10 @@ CLUB_FIELDS = ["club_name", "street", "zip_code", "city", "country", "phone", "e
                "treasurer_phone", "treasurer_email",
                "sports_dir_phone", "sports_dir_email",
                "secretary_phone", "secretary_email",
-               "bow_ref_phone", "bow_ref_email"]
+               "bow_ref_phone", "bow_ref_email",
+               "first_board_member_id", "second_board_member_id",
+               "treasurer_member_id", "secretary_member_id",
+               "sports_dir_member_id", "bow_ref_member_id"]
 
 
 def all_settings() -> list[AppSetting]:
@@ -175,7 +188,21 @@ def get_club_profile() -> dict:
             cp = ClubProfile(id=1)
             s.add(cp)
             s.flush()
-        return {f: getattr(cp, f) for f in CLUB_FIELDS}
+        profile = {f: getattr(cp, f) for f in CLUB_FIELDS}
+        # Vorstand als Mitglied verknüpft: Name/Telefon/E-Mail aus dem Mitglied übernehmen
+        # (plain dict, keine detached ORM-Objekte für die UI).
+        for role_key in BOARD_ROLES:
+            member_id = profile.get(f"{role_key}_member_id")
+            m = s.get(Member, member_id) if member_id else None
+            profile[f"{role_key}_member"] = (
+                {"first_name": m.first_name, "last_name": m.last_name,
+                 "phone": m.phone or "", "email": m.email or ""} if m else None)
+            if m is not None:  # die Freitext-Felder werden durch das Mitglied abgeleitet
+                profile[f"{role_key}_fname"] = m.first_name or ""
+                profile[f"{role_key}_lname"] = m.last_name or ""
+                profile[f"{role_key}_phone"] = m.phone or ""
+                profile[f"{role_key}_email"] = m.email or ""
+        return profile
 
 
 def save_club_profile(data: dict) -> None:
