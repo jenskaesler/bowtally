@@ -17,8 +17,9 @@ from bowtally.ui.components.search_bar import SearchBar
 from bowtally.ui.components.status_chip import payment_chip, registration_chip
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.context import context
-from bowtally.ui.views import BAR_BOTTOM_MARGIN, ListView, menu
-from bowtally.ui.views.participants_view import money
+from bowtally.ui.views import BAR_BOTTOM_MARGIN, menu
+from bowtally.ui.views.participants_view import PARTICIPANT_IMPORT_FIELDS, money
+from bowtally.ui.dialogs.import_dialog import run_import
 
 HEADERS = ["Nr.", "Name", "Verein", "Klasse", "Anmeldung", "Zahlung"]
 
@@ -125,6 +126,30 @@ class CheckinView(QWidget):
         lay.setSpacing(16)
         lay.addLayout(main, 1)
         lay.addWidget(self.drawer)
+
+    def _import(self):
+        """Import participants for the current tournament."""
+        if not self.tournament:
+            Toast.show(self, "Kein Turnier geöffnet.", Toast.WARNING)
+            return
+        res = run_import(self, PARTICIPANT_IMPORT_FIELDS, "Teilnehmerliste importieren",
+                         lambda records, strategy: ts.import_capacity_error(self.tournament.id,
+                                                                           records, strategy))
+        if res is None:
+            return
+        records, strategy = res
+        try:
+            with busy():
+                r = ts.import_participants(self.tournament.id, records, strategy)
+        except Exception as exc:
+            show_error(self, exc, "Import fehlgeschlagen")
+            return
+        dup = r.get("duplicates", 0)
+        Toast.show(self, f"{r['added']} Teilnehmer hinzugefügt ({r['created']} Schützen neu "
+                         f"angelegt, {r['updated']} aktualisiert)"
+                         + (f", {dup} bereits im Turnier übersprungen" if dup else ""),
+                   Toast.WARNING if dup else Toast.SUCCESS)
+        self._search(self.search.term())
 
     # ------------------------------------------------------------ data
     def set_tournament(self, t):
