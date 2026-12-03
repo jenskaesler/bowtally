@@ -139,11 +139,45 @@ class InventoryItemDialog(RecordDialog):
         f.fields["unit_price"].widget.valueChanged.connect(self._update_total)
         quantity.valueChanged.connect(self._update_total)
 
+        # Instandhaltungskosten moved from separate tab to Stammdaten
+        self._repairs = t = QTableWidget(0, 5)
+        t.setHorizontalHeaderLabels(["Datum", "Beschreibung", "Instandhaltungskosten", "Durchgeführt von",
+                                     "Rechnung"])
+        t.verticalHeader().hide()
+        t.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
+        t.setMinimumHeight(220)
+        t.setShowGrid(False)
+        t.setAlternatingRowColors(True)
+        t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        t.horizontalHeader().setStretchLastSection(True)
+        t.horizontalHeader().setDefaultAlignment(_HEADER_ALIGN)
+        t.itemSelectionChanged.connect(self._update_repair_buttons)
+        t.itemDoubleClicked.connect(lambda _item: self._open_invoice())
+        self._btn_edit = button("Bearbeiten", self._edit_repair)
+        self._btn_invoice = button("Rechnung öffnen", self._open_invoice)
+        self._btn_delete = button("Löschen", self._delete_repair)
+        buttons = QHBoxLayout()
+        buttons.addWidget(button("Instandhaltung hinzufügen", self._add_repair))
+        buttons.addWidget(self._btn_edit)
+        buttons.addWidget(self._btn_invoice)
+        buttons.addWidget(self._btn_delete)
+        buttons.addStretch()
+
+        # Create container widget for table + buttons
+        repairs_container = QWidget()
+        repairs_layout = QVBoxLayout(repairs_container)
+        repairs_layout.setContentsMargins(0, 0, 0, 0)
+        repairs_layout.addWidget(t, 1)
+        repairs_layout.addLayout(buttons)
+
+        f.add_widget(repairs_container)
+
         self._tabs = QTabWidget()
         self._tabs.setIconSize(QSize(16, 16))
         self._body_layout.removeWidget(f)
         self._tabs.addTab(f, theme.tab_icon("layers"), "Stammdaten")
-        self._tabs.addTab(self._build_repairs(), theme.tab_icon("euro"), "Instandhaltungskosten")
         self._files_panel = FilesPanel(
             None if self._record is None else self._record.id, "Artikel",
             inv.list_inventory_files, inv.add_inventory_file, inv.remove_inventory_file,
@@ -152,6 +186,9 @@ class InventoryItemDialog(RecordDialog):
         self._tabs.addTab(self._build_notes(), theme.tab_icon("edit"), "Notizen")
         self._body_layout.addWidget(self._tabs)
         self._tabs.currentChanged.connect(self._sync_files_and_repairs)
+
+        if self._record is not None:
+            self._reload_repairs()
 
     def _sync_files_and_repairs(self, *_):
         """Invoices are added / removed on one tab and shown on the other."""
@@ -204,44 +241,6 @@ class InventoryItemDialog(RecordDialog):
         return page
 
     # ---------------------------------------------------------------- repairs
-    def _build_repairs(self) -> QWidget:
-        page = QWidget()
-        lay = QVBoxLayout(page)
-        lay.setContentsMargins(0, 0, 0, 0)
-        if self._record is None:
-            lay.addWidget(QLabel("Instandhaltungen können nach dem ersten Speichern erfasst werden.",
-                                 objectName="pageSubtitle"))
-            lay.addStretch()
-            return page
-        self._repairs = t = QTableWidget(0, 5)
-        t.setHorizontalHeaderLabels(["Datum", "Beschreibung", "Instandhaltungskosten", "Durchgeführt von",
-                                     "Rechnung"])
-        t.verticalHeader().hide()
-        t.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
-        t.setMinimumHeight(220)
-        t.setShowGrid(False)
-        t.setAlternatingRowColors(True)
-        t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        t.horizontalHeader().setStretchLastSection(True)
-        t.horizontalHeader().setDefaultAlignment(_HEADER_ALIGN)
-        t.itemSelectionChanged.connect(self._update_repair_buttons)
-        t.itemDoubleClicked.connect(lambda _item: self._open_invoice())
-        self._btn_edit = button("Bearbeiten", self._edit_repair)
-        self._btn_invoice = button("Rechnung öffnen", self._open_invoice)
-        self._btn_delete = button("Löschen", self._delete_repair)
-        buttons = QHBoxLayout()
-        buttons.addWidget(button("Instandhaltung hinzufügen", self._add_repair))
-        buttons.addWidget(self._btn_edit)
-        buttons.addWidget(self._btn_invoice)
-        buttons.addWidget(self._btn_delete)
-        buttons.addStretch()
-        lay.addWidget(t, 1)
-        lay.addLayout(buttons)
-        self._reload_repairs()
-        return page
-
     def _reload_repairs(self):
         self._repair_rows = {r.id: r for r in inv.list_repairs(self._record.id)}
         t = self._repairs
