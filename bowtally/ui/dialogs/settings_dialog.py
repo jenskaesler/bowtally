@@ -1383,19 +1383,17 @@ class SettingsDialog(QDialog):
         t = self._membership_type_table
         t.setRowCount(len(types))
         self._membership_types = {mt.id: mt for mt in types}
+        colors = theme.current()
         for row, mt in enumerate(types):
             is_builtin = getattr(mt, "is_builtin", False)
             type_label = "Standard" if is_builtin else "Benutzerdefiniert"
             for col, text in enumerate([mt.name, mt.description or "–", type_label]):
                 item = QTableWidgetItem(text)
                 item.setData(Qt.ItemDataRole.UserRole, mt.id)
-                # Type column: color code like bow classes
                 if col == 2:
-                    if is_builtin:
-                        item.setForeground(QColor("#1976D2"))  # blue for Standard
-                    else:
-                        item.setForeground(QColor("#757575"))  # gray for Benutzerdefiniert
-                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
+                    # same convention as Bogenklassen: Standard = muted (grau), Benutzerdefiniert = primary (blau)
+                    item.setForeground(QColor(colors["text2"] if is_builtin else colors["primary"]))
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
                 t.setItem(row, col, item)
         t.resizeColumnsToContents()
 

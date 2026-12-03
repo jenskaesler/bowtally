@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Bow classes: modal CRUD, clone, delete; sortable columns (sort_order kept for other contexts)."""
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLineEdit, QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLineEdit, QMenu, QPlainTextEdit, QWidget
 
 from bowtally.io.importer import BOW_CLASS_IMPORT_FIELDS
 from bowtally.services import master_data_service as md
-from bowtally.ui import busy, button, show_error
+from bowtally.ui import burger_button, busy, button, show_error
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import Cell, optional, optional_columns, optional_values
@@ -13,7 +13,7 @@ from bowtally.ui.components.empty_state import EmptyState
 from bowtally.ui.components.profile_header import ProfileHeaderCard
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.constants import SETTINGS_COMBO_W
-from bowtally.ui.dialogs.export_helper import export_button
+from bowtally.ui.dialogs.export_helper import export_menu
 from bowtally.ui.dialogs.import_dialog import run_import
 from bowtally.ui.dialogs.record_dialog import RecordDialog
 from bowtally.ui.views import ListView
@@ -91,8 +91,6 @@ class BowClassesView(ListView):
         super().__init__("Bogenklassen", HEADERS + optional_columns(BOW_CLASS_OPTIONAL), empty,
                          search_placeholder="Bezeichnung oder Kürzel …")
         empty.actionTriggered.connect(self.new_item)
-        self.header.add(button("Neue Bogenklasse", self.new_item, "primary",
-                               "Neue Bogenklasse anlegen (Strg+N)"))
         self.table.activated.connect(self.edit_item)
         self._classes = {}
         self._show_mine = QCheckBox("Meine Bogenklassen anzeigen")
@@ -101,15 +99,16 @@ class BowClassesView(ListView):
         self._show_mine.toggled.connect(self.refresh)
         self._show_mine.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("bow_classes/show_mine", v))
-        _footer = QWidget()
-        _fl = QHBoxLayout(_footer)
-        _fl.setContentsMargins(0, 4, 0, 0)
-        _fl.addWidget(self._show_mine)
-        _fl.addStretch()
-        _fl.addWidget(export_button(self, "bogenklassen", self._export_sheets))
-        _fl.addWidget(button("Importieren", self._import,
-                             tooltip="Bogenklassen aus CSV, Excel oder OpenDocument importieren"))
-        self.main_layout.insertWidget(2, _footer)
+        self.header.add(self._show_mine)
+
+        burger_menu = QMenu(self)
+        export_sub = export_menu(self, "bogenklassen", self._export_sheets)
+        export_sub.setTitle("Exportieren")
+        burger_menu.addMenu(export_sub)
+        burger_menu.addAction("Importieren").triggered.connect(self._import)
+        self.header.add(button("Neue Bogenklasse", self.new_item, "primary",
+                               "Neue Bogenklasse anlegen (Strg+N)"),
+                        burger_button("Weitere Aktionen", menu=burger_menu))
 
     def refresh(self):
         classes = md.list_bow_classes()

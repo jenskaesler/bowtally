@@ -3,13 +3,13 @@
 from PySide6.QtCore import QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHeaderView, QHBoxLayout,
-                               QLabel, QLineEdit, QPlainTextEdit, QSpinBox, QTabWidget,
+                               QLabel, QLineEdit, QMenu, QPlainTextEdit, QSpinBox, QTabWidget,
                                QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 from bowtally.io.importer import RULE_IMPORT_FIELDS
 from bowtally.services import scoring_service as sc
 from bowtally.services import settings_service as ss
-from bowtally.ui import busy, button, show_error, theme
+from bowtally.ui import burger_button, busy, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import (ROW_HEIGHT, Cell, ReorderTable, optional,
@@ -24,7 +24,7 @@ from bowtally.ui.components.toast import Toast
 from bowtally.ui.constants import SETTINGS_COMBO_W, SETTINGS_LABEL_W
 from bowtally.ui.context import context
 from bowtally.reports.rules_pdf import build_rules_pdf
-from bowtally.ui.dialogs.export_helper import export_button, open_path
+from bowtally.ui.dialogs.export_helper import export_menu, open_path
 from bowtally.ui.dialogs.import_dialog import run_import
 from bowtally.ui.dialogs.record_dialog import RecordDialog
 from bowtally.ui.views import ListView
@@ -325,8 +325,6 @@ class _RulesTab(ListView):
         super().__init__("Regelwerke", HEADERS + optional_columns(RULE_OPTIONAL), empty,
                          search_placeholder="Bezeichnung oder Zone …")
         empty.actionTriggered.connect(self.new_item)
-        self.header.add(button("Neues Regelwerk", self.new_item, "primary",
-                               "Neues Regelwerk anlegen (Strg+N)"))
         self.table.activated.connect(self.edit_item)
         self._rules = {}
         self._show_mine = QCheckBox("Meine Regelwerke anzeigen")
@@ -335,15 +333,16 @@ class _RulesTab(ListView):
         self._show_mine.toggled.connect(self.refresh)
         self._show_mine.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("rules/show_mine", v))
-        _footer = QWidget()
-        _fl = QHBoxLayout(_footer)
-        _fl.setContentsMargins(0, 4, 0, 0)
-        _fl.addWidget(self._show_mine)
-        _fl.addStretch()
-        _fl.addWidget(export_button(self, "regelwerke", self._export_sheets))
-        _fl.addWidget(button("Importieren", self._import,
-                             tooltip="Regelwerke aus CSV, Excel oder OpenDocument importieren"))
-        self.main_layout.insertWidget(2, _footer)
+        self.header.add(self._show_mine)
+
+        burger_menu = QMenu(self)
+        export_sub = export_menu(self, "regelwerke", self._export_sheets)
+        export_sub.setTitle("Exportieren")
+        burger_menu.addMenu(export_sub)
+        burger_menu.addAction("Importieren").triggered.connect(self._import)
+        self.header.add(button("Neues Regelwerk", self.new_item, "primary",
+                               "Neues Regelwerk anlegen (Strg+N)"),
+                        burger_button("Weitere Aktionen", menu=burger_menu))
 
     def refresh(self):
         rules = sc.list_rules()

@@ -5,12 +5,12 @@ from datetime import date
 from PySide6.QtCore import QSettings, QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QHBoxLayout,
-                               QLabel, QLineEdit, QPlainTextEdit, QSizePolicy, QSpinBox,
+                               QLabel, QLineEdit, QMenu, QPlainTextEdit, QSizePolicy, QSpinBox,
                                QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from bowtally.io.importer import INVENTORY_IMPORT_FIELDS
 from bowtally.services import inventory_service as inv
-from bowtally.ui import busy, button, show_error, theme
+from bowtally.ui import burger_button, busy, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import (Cell, ROW_HEIGHT, optional, optional_columns,
@@ -20,7 +20,7 @@ from bowtally.ui.components.files_panel import FilesPanel
 from bowtally.ui.components.form_field import DateField, Form
 from bowtally.ui.components.profile_header import ProfileHeaderCard
 from bowtally.ui.components.toast import Toast
-from bowtally.ui.dialogs.export_helper import export_button, open_path
+from bowtally.ui.dialogs.export_helper import export_menu, open_path
 from bowtally.ui.dialogs.import_dialog import run_import
 from bowtally.ui.dialogs.record_dialog import RecordDialog
 from bowtally.ui.views import ListView
@@ -322,7 +322,6 @@ class InventoryView(ListView):
         super().__init__("Inventar", HEADERS + optional_columns(INVENTORY_OPTIONAL), empty,
                          search_placeholder="Bezeichnung, Kategorie oder Größe …", parent=parent)
         empty.actionTriggered.connect(self.new_item)
-        self.header.add(button("Neuer Artikel", self.new_item, "primary"))
         self.table.activated.connect(self.edit_item)
         self._items: dict = {}
 
@@ -333,27 +332,20 @@ class InventoryView(ListView):
         self._show_active.toggled.connect(self.refresh)
         self._show_active.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("inventory/only_active", v))
-
-        footer = QWidget()
-        fl = QHBoxLayout(footer)
-        fl.setContentsMargins(0, 4, 0, 0)
-        fl.addWidget(self._show_active)
-        fl.addStretch()
-        fl.addWidget(export_button(self, "inventar", self._export_sheets,
-                                   lambda: len(self.table.visible_ids())
-                                   if self.table.is_filtered() else None))
-        fl.addWidget(button("Importieren", self._import,
-                            tooltip="Inventar aus CSV, Excel oder OpenDocument importieren"))
-        self.main_layout.insertWidget(2, footer)
-
         self._category_filter = QComboBox()
         self._category_filter.setMinimumWidth(180)
         self._category_filter.currentIndexChanged.connect(lambda *_: self.refresh())
-        bar = QHBoxLayout()
-        bar.addWidget(QLabel("Kategorie"))
-        bar.addWidget(self._category_filter)
-        bar.addStretch()
-        self.main_layout.insertLayout(1, bar)
+        self.header.add(self._show_active, QLabel("Kategorie"), self._category_filter)
+
+        burger_menu = QMenu(self)
+        export_sub = export_menu(self, "inventar", self._export_sheets,
+                                 lambda: len(self.table.visible_ids())
+                                 if self.table.is_filtered() else None)
+        export_sub.setTitle("Exportieren")
+        burger_menu.addMenu(export_sub)
+        burger_menu.addAction("Importieren").triggered.connect(self._import)
+        self.header.add(button("Neuer Artikel", self.new_item, "primary"),
+                        burger_button("Weitere Aktionen", menu=burger_menu))
 
     def _load_categories(self):
         combo, current = self._category_filter, self._category_filter.currentData()
