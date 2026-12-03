@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QComplet
 
 from bowtally.io.importer import ARCHER_IMPORT_FIELDS
 from bowtally.services import master_data_service as md
-from bowtally.ui import busy, button, show_error, theme
+from bowtally.ui import burger_button, busy, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog, choose
 from bowtally.ui.components.data_table import (Cell, ROW_HEIGHT, optional, optional_columns,
@@ -22,7 +22,7 @@ from bowtally.ui.components.toast import Toast
 from bowtally.ui.dialogs.export_helper import export_button
 from bowtally.ui.dialogs.import_dialog import run_import
 from bowtally.ui.dialogs.record_dialog import RecordDialog
-from bowtally.ui.views import ListView
+from bowtally.ui.views import ListView, menu
 
 HEADERS = ["Vorname", "Nachname", "Verein", "Klasse", "Passnummer", "Status"]
 # existing data fields that can be shown on demand (header right-click)
@@ -62,11 +62,11 @@ class ArcherDialog(RecordDialog):
                 if record is not None:
                     tabs.addTab(self._build_history(record.id), theme.tab_icon("clock"),
                                 "Turnierhistorie")
-                tabs.addTab(self._build_notes(), theme.tab_icon("edit"), "Notizen")
                 tabs.addTab(FilesPanel(
                     None if record is None else record.id, "Schützen", md.list_archer_files,
                     md.add_archer_file, md.remove_archer_file, md.archer_file_path),
                     theme.tab_icon("file"), "Dokumente")
+                tabs.addTab(self._build_notes(), theme.tab_icon("edit"), "Notizen")
                 main_lay.insertWidget(i, tabs, 1)
                 break
         values: dict = {"active": True}
@@ -216,17 +216,17 @@ class ArchersView(ListView):
         self._show_inactive.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("archers/show_inactive", v))
         self.header.add(
-            button("Neuer Schütze", self.new_item, "primary", "Neuen Schützen anlegen (Strg+N)"))
+            button("Neuer Schütze", self.new_item, "primary", "Neuen Schützen anlegen (Strg+N)"),
+            burger_button("Weitere Aktionen", menu=menu(self, [
+                ("Exportieren", lambda: self._export_sheets(False), True),
+                ("Importieren", self._import, True),
+            ])))
         _footer = QWidget()
         _fl = QHBoxLayout(_footer)
         _fl.setContentsMargins(0, 4, 0, 0)
         _fl.addWidget(self._show_inactive)
         _fl.addStretch()
-        _fl.addWidget(export_button(self, "schuetzen", self._export_sheets,
-                                    lambda: len(self.table.visible_ids())
-                                    if self.table.is_filtered() else None))
-        _fl.addWidget(button("Importieren", self._import,
-                             tooltip="Schützen aus CSV, Excel oder OpenDocument importieren"))
+        # Filters moved to top-left, removed from footer
         self.main_layout.insertWidget(2, _footer)
         self.table.activated.connect(self.edit_item)
         self._archers = {}

@@ -36,7 +36,7 @@ def test_tabs_and_total_is_calculated_live_and_read_only(app):
     dialog = _dialog()
     tabs = dialog.findChild(QTabWidget)
     assert [tabs.tabText(i) for i in range(tabs.count())] == \
-        ["Stammdaten", "Notizen", "Dokumente", "Instandhaltungskosten"]
+        ["Stammdaten", "Instandhaltungskosten", "Dokumente", "Notizen"]
     total = dialog.form.fields["total"]
     assert total.widget.isReadOnly() and total.value() == "0,00 €"
     dialog.form.fields["unit_price"].set_value(12.5)
@@ -187,7 +187,8 @@ def test_notes_field_takes_half_of_the_tab_height(app):
     dialog = _dialog()
     dialog.show()
     tabs = dialog._tabs
-    tabs.setCurrentIndex(1)
+    # "Notizen" is now the last tab (index 3)
+    tabs.setCurrentIndex(3)
     app.processEvents()
     ratio = dialog.notes_form.fields["notes"].widget.height() / tabs.currentWidget().height()
     assert 0.35 < ratio < 0.5

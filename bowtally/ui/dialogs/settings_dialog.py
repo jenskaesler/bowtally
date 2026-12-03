@@ -1350,9 +1350,9 @@ class SettingsDialog(QDialog):
             "Mitgliedschaftsarten stehen im Mitglied unter <b>Mitgliedsart</b> zur Auswahl und "
             "können einer Beitragsgruppe zugeordnet werden.", objectName="pageSubtitle",
             wordWrap=True))
-        self._membership_type_table = QTableWidget(0, 2)
+        self._membership_type_table = QTableWidget(0, 3)
         t = self._membership_type_table
-        t.setHorizontalHeaderLabels(["Mitgliedschaftsart", "Beschreibung"])
+        t.setHorizontalHeaderLabels(["Mitgliedschaftsart", "Beschreibung", "Typ"])
         t.verticalHeader().hide()
         t.setShowGrid(False)
         t.setAlternatingRowColors(True)
@@ -1378,7 +1378,8 @@ class SettingsDialog(QDialog):
         t.setRowCount(len(types))
         self._membership_types = {mt.id: mt for mt in types}
         for row, mt in enumerate(types):
-            for col, text in enumerate([mt.name, mt.description or "–"]):
+            type_label = "Standard" if getattr(mt, "is_builtin", False) else "Benutzerdefiniert"
+            for col, text in enumerate([mt.name, mt.description or "–", type_label]):
                 item = QTableWidgetItem(text)
                 item.setData(Qt.ItemDataRole.UserRole, mt.id)
                 t.setItem(row, col, item)
@@ -1391,11 +1392,15 @@ class SettingsDialog(QDialog):
 
     def _ask_membership_type(self, title: str, mt=None):
         from bowtally.ui.components.form_field import Form
+        from bowtally.ui.components.markdown_edit import MarkdownEdit
         dialog = QDialog(self)
         dialog.setWindowTitle(title)
+        dialog.resize(500, 350)  # larger default size
         form = Form(label_width=140, combo_width=180)
         form.add("name", "Mitgliedschaftsart", QLineEdit(), required=True)
-        form.add("description", "Beschreibung", QLineEdit())
+        description = MarkdownEdit()
+        description.setMinimumHeight(80)  # ~3 lines
+        form.add("description", "Beschreibung", description)
         form.set_values({"name": mt.name if mt else "", "description": mt.description if mt else ""})
         baseline = form.snapshot()
         buttons = QHBoxLayout()
@@ -1437,6 +1442,9 @@ class SettingsDialog(QDialog):
     def _delete_membership_type(self):
         mt = self._selected_membership_type()
         if mt is None:
+            return
+        if getattr(mt, "is_builtin", False):
+            Toast.show(self, "Standard-Mitgliedschaftsarten können nicht gelöscht werden.", Toast.WARNING)
             return
         if not ConfirmDialog.ask(self, "Mitgliedschaftsart löschen?",
                                  f"„{mt.name}“ wird deaktiviert und steht nicht mehr zur Auswahl.",

@@ -480,6 +480,7 @@ class MembershipType(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=True, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=True, default=0, server_default="0")
+    is_builtin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     def __repr__(self) -> str:
         return f"MembershipType(name={self.name!r}, is_active={self.is_active})"

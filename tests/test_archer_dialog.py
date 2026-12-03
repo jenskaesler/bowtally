@@ -32,9 +32,9 @@ def _tab_names(dialog):
 
 
 def test_tabs_for_new_and_existing_archer(app):
-    assert _tab_names(_dialog()) == ["Stammdaten", "Notizen", "Dokumente"]
+    assert _tab_names(_dialog()) == ["Stammdaten", "Dokumente", "Notizen"]
     archer = md.save_archer({"first_name": "Anna", "last_name": "Alt"})
-    assert _tab_names(_dialog(archer)) == ["Stammdaten", "Turnierhistorie", "Notizen", "Dokumente"]
+    assert _tab_names(_dialog(archer)) == ["Stammdaten", "Turnierhistorie", "Dokumente", "Notizen"]
 
 
 def test_notes_have_their_own_tab_and_are_saved(app):

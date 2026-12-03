@@ -143,13 +143,13 @@ class InventoryItemDialog(RecordDialog):
         self._tabs.setIconSize(QSize(16, 16))
         self._body_layout.removeWidget(f)
         self._tabs.addTab(f, theme.tab_icon("layers"), "Stammdaten")
-        self._tabs.addTab(self._build_notes(), theme.tab_icon("edit"), "Notizen")
+        self._tabs.addTab(self._build_repairs(), theme.tab_icon("euro"), "Instandhaltungskosten")
         self._files_panel = FilesPanel(
             None if self._record is None else self._record.id, "Artikel",
             inv.list_inventory_files, inv.add_inventory_file, inv.remove_inventory_file,
             inv.inventory_file_path, inv.invoice_hints)
         self._tabs.addTab(self._files_panel, theme.tab_icon("file"), "Dokumente")
-        self._tabs.addTab(self._build_repairs(), theme.tab_icon("euro"), "Instandhaltungskosten")
+        self._tabs.addTab(self._build_notes(), theme.tab_icon("edit"), "Notizen")
         self._body_layout.addWidget(self._tabs)
         self._tabs.currentChanged.connect(self._sync_files_and_repairs)
 

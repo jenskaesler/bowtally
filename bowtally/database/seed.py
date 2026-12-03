@@ -3,7 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from bowtally.database.models import AppSetting, BowClass, ClubProfile, EntryFee, ScoringRule
+from bowtally.database.models import AppSetting, BowClass, ClubProfile, EntryFee, MembershipType, ScoringRule
 
 # (key, value, category, value_type, description)
 DEFAULT_SETTINGS = [
@@ -556,3 +556,18 @@ def run(session: Session) -> None:
     if not session.scalar(select(EntryFee).where(EntryFee.tournament_id.is_(None)).limit(1)):
         for i, (name, amount) in enumerate(DEFAULT_ENTRY_FEES, start=1):
             session.add(EntryFee(tournament_id=None, name=name, amount=amount, sort_order=i))
+
+    # Default membership types
+    existing_types = {mt.name for mt in session.scalars(
+        select(MembershipType).where(MembershipType.is_builtin.is_(True)))}
+    default_membership_types = [
+        ("Vollmitglied", "Volles Stimm- und Wahlrecht", 1),
+        ("Fördermitglied", "Unterstützt den Verein finanziell, kein Stimmrecht", 2),
+        ("Jugendmitglied", "Mitglied bis 18 Jahre, ermäßigter Beitrag", 3),
+        ("Ehrenmitglied", "Aufgrund besonderer Verdienste ernannt", 4),
+        ("Passives Mitglied", "Kein aktiver Schießbetrieb, nur Vereinszugehörigkeit", 5),
+    ]
+    for name, desc, sort in default_membership_types:
+        if name not in existing_types:
+            session.add(MembershipType(name=name, description=desc, is_builtin=True,
+                                       is_active=True, sort_order=sort))

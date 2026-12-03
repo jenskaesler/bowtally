@@ -365,6 +365,9 @@ class MemberDialog(RecordDialog):
         membership.add("member_since", "Mitglied seit", DateField())
         membership.add("cancelled_on", "Gekündigt zum", DateField())
         self.membership_form = membership
+        # Connect membership type change to check for fee group
+        self.membership_form.fields["membership_type"].widget.currentIndexChanged.connect(
+            self._on_membership_type_changed)
         federation = self._new_form()
         federation.add("association_name", "Verband", QLineEdit())
         federation.add("association_member_number", "Verbandsnummer", QLineEdit(), short=True)
@@ -380,14 +383,13 @@ class MemberDialog(RecordDialog):
                                             [("Verband", federation)]])
 
         sports = self._new_form()
-        sports.add("disciplines", "Disziplinen", QLineEdit())
-        sports.fields["disciplines"].widget.setPlaceholderText("z. B. 3D, Feld, Halle")
-        sports.add("equipment", "Sportgerät", QLineEdit())
-        sports.add("competition_class", "Wettkampfklasse", QLineEdit())
+        sports.add("disciplines", "Disziplinen", _choice_combo(["3D", "Feld", "Halle", "WA 720", "WA 50m", "FITA"], editable=True))
+        sports.add("equipment", "Sportgerät", _choice_combo(["Recurve", "Compound", "Blankbogen", "Langbogen", "Jagdrecurve", "Traditional"], editable=True))
+        sports.add("competition_class", "Wettkampfklasse", _choice_combo(["Herren", "Damen", "Jugend", "Junioren", "Master", "Senioren"], editable=True))
         sports.add("team", "Mannschaft", QLineEdit())
-        sports.add("performance_level", "Leistungsniveau", QLineEdit())
+        sports.add("performance_level", "Leistungsniveau", _choice_combo(["Freizeit", "Landesliga", "Bundesliga", "Nationalkader", "International"], editable=True))
         sports.add("license_number", "Lizenz-/Passnummer", QLineEdit(), short=True)
-        sports.add("coach", "Trainer", QLineEdit())
+        sports.add("coach", "Trainer", _choice_combo(ms.FUNCTION_CHOICES))
         qualifications = self._new_form()
         qualifications.add("competition_eligible", "Wettkampf", QCheckBox("Wettkampfberechtigung"))
         qualifications.add("sport_active", "Sportlich", QCheckBox("Sportlich aktiv"))
@@ -483,6 +485,21 @@ class MemberDialog(RecordDialog):
         if interval and (not current_interval or current_interval == prev_interval):
             self._field("payment_interval").set_value(interval)
         self._update_fee_hint()
+
+    def _on_membership_type_changed(self, _index: int):
+        """When membership type is selected, check if it has an associated fee group
+        and pre-fill the fee group and amount."""
+        membership_type_name = self._field("membership_type").value()
+        if not membership_type_name:
+            return
+        fee_group = ms.get_fee_group_for_membership_type(membership_type_name)
+        if fee_group:
+            idx = self._fee_group.findText(fee_group.name)
+            if idx >= 0:
+                self._fee_group.blockSignals(True)
+                self._fee_group.setCurrentIndex(idx)
+                self._fee_group.blockSignals(False)
+                self._on_fee_group_changed(idx)
 
     def _update_fee_hint(self, *_):
         """The button next to the amount is live while the member deviates from the group."""
