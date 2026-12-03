@@ -1231,6 +1231,8 @@ class SettingsDialog(QDialog):
         t.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         t.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
         t.horizontalHeader().setStretchLastSection(True)
+        # Header linksbündig
+        t.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         t.itemDoubleClicked.connect(lambda _i: self._edit_fee_group())
         box_lay.addWidget(t, 1)
         buttons = QHBoxLayout()
@@ -1270,6 +1272,7 @@ class SettingsDialog(QDialog):
         from bowtally.ui.components.form_field import CurrencyField, Form
         dialog = QDialog(self)
         dialog.setWindowTitle(title)
+        dialog.resize(500, 350)  # larger default size
         form = Form(label_width=140, combo_width=180)
         form.add("name", "Beitragsgruppe", QLineEdit(), required=True)
         form.add("amount", "Beitrag", CurrencyField())
@@ -1360,6 +1363,8 @@ class SettingsDialog(QDialog):
         t.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         t.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
         t.horizontalHeader().setStretchLastSection(True)
+        # Header linksbündig
+        t.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         t.itemDoubleClicked.connect(lambda _i: self._edit_membership_type())
         box_lay.addWidget(t, 1)
         buttons = QHBoxLayout()
@@ -1378,10 +1383,18 @@ class SettingsDialog(QDialog):
         t.setRowCount(len(types))
         self._membership_types = {mt.id: mt for mt in types}
         for row, mt in enumerate(types):
-            type_label = "Standard" if getattr(mt, "is_builtin", False) else "Benutzerdefiniert"
+            is_builtin = getattr(mt, "is_builtin", False)
+            type_label = "Standard" if is_builtin else "Benutzerdefiniert"
             for col, text in enumerate([mt.name, mt.description or "–", type_label]):
                 item = QTableWidgetItem(text)
                 item.setData(Qt.ItemDataRole.UserRole, mt.id)
+                # Type column: color code like bow classes
+                if col == 2:
+                    if is_builtin:
+                        item.setForeground(QColor("#1976D2"))  # blue for Standard
+                    else:
+                        item.setForeground(QColor("#757575"))  # gray for Benutzerdefiniert
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
                 t.setItem(row, col, item)
         t.resizeColumnsToContents()
 
@@ -1426,6 +1439,9 @@ class SettingsDialog(QDialog):
     def _edit_membership_type(self):
         mt = self._selected_membership_type()
         if mt is None:
+            return
+        if getattr(mt, "is_builtin", False):
+            Toast.show(self, "Standard-Mitgliedschaftsarten können nicht bearbeitet werden.", Toast.WARNING)
             return
         values = self._ask_membership_type("Mitgliedschaftsart bearbeiten", mt)
         if values:
