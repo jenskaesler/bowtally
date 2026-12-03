@@ -148,3 +148,10 @@ class ScheduleView(ListView):
             show_error(self, exc, "Gruppe konnte nicht gelöscht werden")
             return
         self.refresh()
+
+    def edit_item(self):
+        g = self._groups.get(self.table.selected_id())
+        if g is None:
+            return
+        ScheduleGroupDialog(g, self).exec()
+        self.refresh()
