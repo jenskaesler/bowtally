@@ -5,7 +5,6 @@ FormField = input widget / optional hint / one-line error message.
 Form groups fields in a QFormLayout (label left, widget right).
 """
 import re
-import datetime as dt
 from typing import Callable
 
 from PySide6.QtCore import QDate, QEvent, Qt, QTime, QTimer, Signal
@@ -23,9 +22,6 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 def email_validator(value) -> str | None:
     return None if not value or EMAIL_RE.match(value) else \
         "Bitte eine gültige E-Mail-Adresse eingeben (z. B. name@verein.de)"
-
-
-DATE_FMT = "dd.MM.yyyy"
 
 
 class PasswordField(QLineEdit):
@@ -48,118 +44,6 @@ class PasswordField(QLineEdit):
         color = theme.current().get("text2", "#212121")
         self._toggle_action.setIcon(QIcon(theme.pixmap("eye" if on else "eye-off", color, 14)))
         self._toggle_action.setToolTip("Passwort anzeigen" if on else "Passwort verbergen")
-
-    def setReadOnly(self, read_only: bool) -> None:       # noqa: N802 (Qt API)
-        """Read-only also closes the calendar button, which would otherwise still set a date."""
-        super().setReadOnly(read_only)
-        self._cal_action.setEnabled(not read_only)
-
-    # ---- value
-    def _digits(self) -> str:
-        return "".join(ch for ch in self.text() if ch.isdigit())
-
-    def is_blank(self) -> bool:
-        return not self._digits()
-
-    def _parsed(self) -> QDate | None:
-        """The typed date, or None when the input is incomplete or no real date."""
-        d = QDate.fromString(self.text(), DATE_FMT)
-        return d if d.isValid() and len(self._digits()) == 8 else None
-
-    def input_error(self) -> str | None:
-        if self.is_blank() or self._parsed() is not None:
-            return None
-        return "Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben"
-
-    def date(self) -> QDate:
-        d = self._parsed()
-        if d is not None:
-            return d
-        return self._last if not self.allow_empty or not self.is_blank() else self.EMPTY
-
-    def setDate(self, d) -> None:
-        d = QDate(d) if d is not None and not isinstance(d, QDate) else d
-        if d is None or not d.isValid() or (d == self.EMPTY and self.allow_empty):
-            self.clear()
-        else:
-            self.setText(d.toString(DATE_FMT))
-
-    def field_value(self) -> dt.date | None:
-        d = self._parsed()
-        return None if d is None or d == self.EMPTY else d.toPython()
-
-    def set_field_value(self, value) -> None:
-        self.setDate(QDate(value) if value else None)
-
-    def _on_text(self, _text):
-        d = self._parsed()
-        if d is None and self.is_blank() and self.allow_empty:
-            d = self.EMPTY
-        if d is not None and d != self._last:
-            self._last = d
-            self.dateChanged.emit(d)
-
-    def _on_finished(self):
-        # a required date must not stay incomplete: fall back to the last valid date
-        if not self.allow_empty and self._parsed() is None and self._last != self.EMPTY:
-            self.setDate(self._last)
-
-    # ---- direct input: clicking into an empty field starts at the first digit
-    def _cursor_to_start_if_blank(self):
-        if self.is_blank():
-            self.setCursorPosition(0)
-
-    def mousePressEvent(self, event):
-        super().mousePressEvent(event)
-        self._cursor_to_start_if_blank()
-
-    def focusInEvent(self, event):
-        super().focusInEvent(event)
-        QTimer.singleShot(0, self._cursor_to_start_if_blank)
-
-    # ---- calendar
-    def show_calendar(self):
-        if not self.isEnabled() or self.isReadOnly():
-            return
-        cal = QCalendarWidget()
-        cal.setWindowFlags(Qt.WindowType.Popup)
-        cal.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        cal.setGridVisible(False)
-        cal.setFirstDayOfWeek(Qt.DayOfWeek.Monday)
-        current = self._parsed()
-        if current is not None:
-            cal.setSelectedDate(current)
-        else:
-            today = QDate.currentDate()
-            cal.setSelectedDate(today)
-            cal.setCurrentPage(today.year(), today.month())
-        cal.clicked.connect(lambda d: self._pick(cal, d))
-        cal.activated.connect(lambda d: self._pick(cal, d))
-        cal.adjustSize()
-        pos = self.mapToGlobal(self.rect().bottomLeft())
-        screen = self.screen().availableGeometry() if self.screen() else None
-        if screen is not None:
-            if pos.x() + cal.width() > screen.right():
-                pos.setX(max(screen.left(), screen.right() - cal.width()))
-            if pos.y() + cal.height() > screen.bottom():
-                pos.setY(self.mapToGlobal(self.rect().topLeft()).y() - cal.height())
-        cal.move(pos)
-        cal.show()
-        self._popup = cal
-
-    def _pick(self, cal, d: QDate):
-        self.setDate(d)
-        cal.close()
-        self._popup = None
-        self.setFocus(Qt.FocusReason.PopupFocusReason)
-        self.editingFinished.emit()
-
-    def keyPressEvent(self, event):
-        if event.key() == Qt.Key.Key_F4 or (event.key() == Qt.Key.Key_Down
-                                            and event.modifiers() & Qt.KeyboardModifier.AltModifier):
-            self.show_calendar()
-            return
-        super().keyPressEvent(event)
 
 
 class TimeField(QLineEdit):
@@ -294,8 +178,6 @@ class DateField(QLineEdit):
     def show_calendar(self):
         if not self.isEnabled() or self.isReadOnly():
             return
-        from PySide6.QtWidgets import QCalendarWidget
-        from PySide6.QtCore import Qt, QDate
         cal = QCalendarWidget()
         cal.setWindowFlags(Qt.WindowType.Popup)
         cal.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
