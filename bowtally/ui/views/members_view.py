@@ -910,37 +910,30 @@ class MembersView(ListView):
         super().__init__("Mitglieder", HEADERS + optional_columns(MEMBER_OPTIONAL), empty,
                          search_placeholder="Name oder Mitgliedsnummer …")
         empty.actionTriggered.connect(self.new_item)
-        self.header.add(
-            button("Neues Mitglied", self.new_item, "primary", "Neues Mitglied anlegen (Strg+N)"),
-            burger_button("Weitere Aktionen", menu=menu(self, [
-                ("Fällige Beiträge erzeugen", self._create_due_payments, True)])))
 
-        footer = QWidget()
-        fl = QHBoxLayout(footer)
-        fl.setContentsMargins(0, 4, 0, 0)
+        # Filter (oben links, direkt neben der Suche)
         self._show_inactive = QCheckBox("Inaktive Mitglieder anzeigen")
         self._show_inactive.setChecked(
             QSettings("BowTally", "BowTally").value("members/show_inactive", False, type=bool))
         self._show_inactive.toggled.connect(self.refresh)
         self._show_inactive.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("members/show_inactive", v))
-        fl.addWidget(self._show_inactive)
-        fl.addSpacing(16)
-        fl.addWidget(QLabel("Beitrag"))
         self._payment_filter = QComboBox()
         self._payment_filter.addItem("Alle", None)
         for status in ms.PAYMENT_STATUS_CHOICES:
             self._payment_filter.addItem(status, status)
         self._payment_filter.currentIndexChanged.connect(lambda *_: self.refresh())
-        fl.addWidget(self._payment_filter)
-        fl.addStretch()
-        fl.addWidget(export_button(self, "mitglieder", self._export_sheets,
-                                   lambda: len(self.table.visible_ids())
-                                   if self.table.is_filtered() else None,
-                                   extra_actions=(("Mitgliederliste als PDF", self._export_pdf),)))
-        fl.addWidget(button("Importieren", self._import,
-                            tooltip="Mitglieder aus CSV, Excel oder OpenDocument importieren"))
-        self.main_layout.insertWidget(2, footer)
+        self.header.add(self._show_inactive, QLabel("Beitrag"), self._payment_filter)
+
+        self.header.add(
+            button("Neues Mitglied", self.new_item, "primary", "Neues Mitglied anlegen (Strg+N)"),
+            burger_button("Weitere Aktionen", menu=menu(self, [
+                ("Exportieren", lambda: self._export_sheets(False), True),
+                ("Mitgliederliste als PDF", self._export_pdf, True),
+                ("Importieren", self._import, True),
+                None,
+                ("Fällige Beiträge erzeugen", self._create_due_payments, True),
+            ])))
         self.table.activated.connect(self.edit_item)
         self._rows: dict[int, object] = {}
 
