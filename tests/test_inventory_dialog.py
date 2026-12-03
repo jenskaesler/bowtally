@@ -35,9 +35,8 @@ def test_tabs_and_total_is_calculated_live_and_read_only(app):
     from PySide6.QtWidgets import QTabWidget
     dialog = _dialog()
     tabs = dialog.findChild(QTabWidget)
-    # Instandhaltungskosten moved to Stammdaten tab, so only 3 tabs now
     assert [tabs.tabText(i) for i in range(tabs.count())] == \
-        ["Stammdaten", "Dokumente", "Notizen"]
+        ["Stammdaten", "Instandhaltungskosten", "Dokumente", "Notizen"]
     total = dialog.form.fields["total"]
     assert total.widget.isReadOnly() and total.value() == "0,00 €"
     dialog.form.fields["unit_price"].set_value(12.5)
@@ -84,8 +83,8 @@ def test_repairs_can_be_added_and_need_date_and_cost(app):
     from bowtally.ui.views.inventory_view import _RepairDialog
     item = inv.save_item({"name": "3D-Bär", "unit_price": 80})
     dialog = _dialog(item)
-    # Repairs are now in Stammdaten tab, directly in the form
-    assert hasattr(dialog, "_repairs")
+    assert dialog._repairs.rowCount() == 0
+    assert not hasattr(_dialog(), "_repairs")        # new item: hint instead of table
     repair = _RepairDialog(item.id)
     repair.form.fields["date"].set_value(None)
     assert not repair.form.validate()
@@ -188,8 +187,7 @@ def test_notes_field_takes_half_of_the_tab_height(app):
     dialog = _dialog()
     dialog.show()
     tabs = dialog._tabs
-    # "Notizen" is now the last tab (index 2 since Instandhaltungskosten moved to Stammdaten)
-    tabs.setCurrentIndex(2)
+    tabs.setCurrentIndex(3)
     app.processEvents()
     ratio = dialog.notes_form.fields["notes"].widget.height() / tabs.currentWidget().height()
     assert 0.3 < ratio < 0.55
