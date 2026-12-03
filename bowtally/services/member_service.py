@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from bowtally import config
 from bowtally.database.engine import session_scope
@@ -301,8 +302,10 @@ def delete_history(history_id: int) -> None:
 
 # ---------------------------------------------------------------- fee groups (settings)
 def list_fee_groups() -> list[FeeGroup]:
+    """Eager-loads membership_type: the caller reads it after the session has closed."""
     with session_scope() as s:
-        return s.scalars(select(FeeGroup).order_by(FeeGroup.sort_order, FeeGroup.name)).all()
+        return s.scalars(select(FeeGroup).options(selectinload(FeeGroup.membership_type))
+                         .order_by(FeeGroup.sort_order, FeeGroup.name)).all()
 
 
 def save_fee_group(name: str, amount, group_id: int | None = None,
