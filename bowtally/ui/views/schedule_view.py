@@ -120,6 +120,21 @@ class ScheduleView(ListView):
             Action("Löschen", lambda: self.delete_item(), not closed),
         ])
 
+    def _print_schedule(self):
+        from bowtally.reports.course_plan import build_schedule_plan
+        from bowtally.ui.dialogs.export_helper import open_path
+        t = context.tournament()
+        if not t:
+            return
+        try:
+            with busy():
+                path = build_schedule_plan(t.id)
+        except Exception as exc:
+            show_error(self, exc, "Zeitplan konnte nicht erstellt werden")
+            return
+        Toast.show(self, "Zeitplan erstellt", Toast.SUCCESS,
+                   ("Öffnen", lambda: open_path(self, path)))
+
     def delete_item(self):
         g = self._groups.get(self.table.selected_id())
         if g is None:
