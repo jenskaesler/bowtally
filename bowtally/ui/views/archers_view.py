@@ -2,7 +2,7 @@
 """Archer master data: search, modal CRUD, import / export, soft and hard delete."""
 from PySide6.QtCore import QSettings, QSize, Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCompleter, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QPlainTextEdit, QScrollArea,
+                               QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QScrollArea,
                                QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
@@ -19,10 +19,10 @@ from bowtally.ui.components.form_field import DateField, Form, email_validator
 from bowtally.ui.components.half_height import keep_half_height
 from bowtally.ui.components.profile_header import ProfileHeaderCard
 from bowtally.ui.components.toast import Toast
-from bowtally.ui.dialogs.export_helper import export_button
+from bowtally.ui.dialogs.export_helper import export_menu
 from bowtally.ui.dialogs.import_dialog import run_import
 from bowtally.ui.dialogs.record_dialog import RecordDialog
-from bowtally.ui.views import ListView, menu
+from bowtally.ui.views import ListView
 
 HEADERS = ["Vorname", "Nachname", "Verein", "Klasse", "Passnummer", "Status"]
 # existing data fields that can be shown on demand (header right-click)
@@ -215,19 +215,18 @@ class ArchersView(ListView):
         self._show_inactive.toggled.connect(self.refresh)
         self._show_inactive.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("archers/show_inactive", v))
+        self.header.add(self._show_inactive)
+
+        burger_menu = QMenu(self)
+        export_sub = export_menu(self, "schuetzen", self._export_sheets,
+                                 lambda: len(self.table.visible_ids())
+                                 if self.table.is_filtered() else None)
+        export_sub.setTitle("Exportieren")
+        burger_menu.addMenu(export_sub)
+        burger_menu.addAction("Importieren").triggered.connect(self._import)
         self.header.add(
             button("Neuer Schütze", self.new_item, "primary", "Neuen Schützen anlegen (Strg+N)"),
-            burger_button("Weitere Aktionen", menu=menu(self, [
-                ("Exportieren", lambda: self._export_sheets(False), True),
-                ("Importieren", self._import, True),
-            ])))
-        _footer = QWidget()
-        _fl = QHBoxLayout(_footer)
-        _fl.setContentsMargins(0, 4, 0, 0)
-        _fl.addWidget(self._show_inactive)
-        _fl.addStretch()
-        # Filters moved to top-left, removed from footer
-        self.main_layout.insertWidget(2, _footer)
+            burger_button("Weitere Aktionen", menu=burger_menu))
         self.table.activated.connect(self.edit_item)
         self._archers = {}
 

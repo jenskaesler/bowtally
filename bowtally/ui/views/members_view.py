@@ -30,7 +30,7 @@ from bowtally.ui.components.half_height import keep_half_height
 from bowtally.ui.components.member_header import MemberHeaderCard
 from bowtally.ui.components.status_chip import (CHIP_ROLE, MEMBER_PAYMENT_KINDS, ChipDelegate,
                                                 membership_chip)
-from bowtally.ui.dialogs.export_helper import export_button, open_path
+from bowtally.ui.dialogs.export_helper import export_menu, open_path
 from bowtally.ui.dialogs.import_dialog import run_import
 from bowtally.ui.dialogs.record_dialog import RecordDialog
 from bowtally.ui.utils.mailto import open_mailto
@@ -925,15 +925,20 @@ class MembersView(ListView):
         self._payment_filter.currentIndexChanged.connect(lambda *_: self.refresh())
         self.header.add(self._show_inactive, QLabel("Beitrag"), self._payment_filter)
 
+        burger_menu = menu(self, [
+            ("Importieren", self._import, True),
+            None,
+            ("Fällige Beiträge erzeugen", self._create_due_payments, True),
+        ])
+        export_sub = export_menu(self, "mitglieder", self._export_sheets,
+                                 lambda: len(self.table.visible_ids())
+                                 if self.table.is_filtered() else None,
+                                 extra_actions=(("Mitgliederliste als PDF", self._export_pdf),))
+        export_sub.setTitle("Exportieren")
+        burger_menu.insertMenu(burger_menu.actions()[0], export_sub)
         self.header.add(
             button("Neues Mitglied", self.new_item, "primary", "Neues Mitglied anlegen (Strg+N)"),
-            burger_button("Weitere Aktionen", menu=menu(self, [
-                ("Exportieren", lambda: self._export_sheets(False), True),
-                ("Mitgliederliste als PDF", self._export_pdf, True),
-                ("Importieren", self._import, True),
-                None,
-                ("Fällige Beiträge erzeugen", self._create_due_payments, True),
-            ])))
+            burger_button("Weitere Aktionen", menu=burger_menu))
         self.table.activated.connect(self.edit_item)
         self._rows: dict[int, object] = {}
 

@@ -56,8 +56,11 @@ def burger_button(tooltip: str, slot=None, menu=None) -> QPushButton:
     b.setIcon(theme.icon("menu"))
     b.setIconSize(QSize(18, 18))
     b.setFixedSize(34, 34)
-    # the global button padding (7px 16px) would squeeze the icon out of a 34px square
-    b.setStyleSheet("QPushButton { padding: 0; } QPushButton::menu-indicator { image: none; }")
+    # the global button padding (7px 16px) would squeeze the icon out of a 34px square;
+    # the menu-indicator also needs zero size, else Qt reserves space for its arrow and
+    # pushes the icon off-center
+    b.setStyleSheet("QPushButton { padding: 0; } "
+                    "QPushButton::menu-indicator { width: 0px; height: 0px; image: none; }")
     b.setToolTip(tooltip)
     if menu is not None:
         b.setMenu(menu)

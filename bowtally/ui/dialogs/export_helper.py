@@ -13,15 +13,13 @@ FORMATS = [("Excel (.xlsx)", "Excel (*.xlsx)", ".xlsx"),
            ("CSV (.csv)", "CSV (*.csv)", ".csv")]
 
 
-def export_button(parent, default_stem: str, sheets: Callable[[bool], list],
-                  filtered_count: Callable[[], int | None] = lambda: None,
-                  text: str = "Exportieren",
-                  extra_actions: tuple[tuple[str, Callable], ...] = ()) -> QPushButton:
-    """sheets(filtered) -> [(name, headers, rows)]. filtered_count() -> N if a filter is active.
-
-    extra_actions: additional (label, callback) menu entries below the file formats."""
-    btn = button(text, tooltip="Als CSV, Excel oder OpenDocument exportieren")
-    m = QMenu(btn)
+def export_menu(parent, default_stem: str, sheets: Callable[[bool], list],
+                filtered_count: Callable[[], int | None] = lambda: None,
+                extra_actions: tuple[tuple[str, Callable], ...] = ()) -> QMenu:
+    """QMenu with the file-format choices (and "Alle"/"Nur gefilterte" when filtered_count()
+    is set); rebuilt on every show so the filtered count stays current. Used standalone as a
+    button's menu (export_button) or nested as a submenu (e.g. in a burger menu)."""
+    m = QMenu()
 
     def rebuild():
         m.clear()
@@ -38,7 +36,18 @@ def export_button(parent, default_stem: str, sheets: Callable[[bool], list],
             m.addAction(label).triggered.connect(lambda _=False, cb=callback: cb())
 
     m.aboutToShow.connect(rebuild)
-    btn.setMenu(m)
+    return m
+
+
+def export_button(parent, default_stem: str, sheets: Callable[[bool], list],
+                  filtered_count: Callable[[], int | None] = lambda: None,
+                  text: str = "Exportieren",
+                  extra_actions: tuple[tuple[str, Callable], ...] = ()) -> QPushButton:
+    """sheets(filtered) -> [(name, headers, rows)]. filtered_count() -> N if a filter is active.
+
+    extra_actions: additional (label, callback) menu entries below the file formats."""
+    btn = button(text, tooltip="Als CSV, Excel oder OpenDocument exportieren")
+    btn.setMenu(export_menu(parent, default_stem, sheets, filtered_count, extra_actions))
     return btn
 
 
