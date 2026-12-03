@@ -22,7 +22,16 @@ def test_header_actions_run_from_search_to_new_helper():
     actions = HelpersView().header.actions
     widgets = [actions.itemAt(i).widget() for i in range(actions.count())]
     assert isinstance(widgets[0], SearchBar)
-    texts = [w.text() for w in widgets if isinstance(w, QPushButton)]
-    assert len(texts) == 4 and texts[1:] == ["Helferliste drucken", "Aus Mitgliederkartei",
-                                             "Neuer Helfer"]
-    assert "xport" in texts[0]
+    # Now we have a burger button (QPushButton with menu) instead of individual buttons
+    # The burger button is an icon-only button with tooltip "Aktionen"
+    tool_buttons = [w for w in widgets if isinstance(w, QPushButton) and w.menu() is not None]
+    assert len(tool_buttons) == 1
+    assert tool_buttons[0].toolTip() == "Aktionen"
+    # Check the burger menu has the right actions
+    menu = tool_buttons[0].menu()
+    assert menu is not None
+    action_texts = [a.text() for a in menu.actions() if not a.isSeparator()]
+    assert "Exportieren" in action_texts
+    assert "Helferliste drucken" in action_texts
+    assert "Aus Mitgliederkartei" in action_texts
+    assert "Neuer Helfer" in action_texts

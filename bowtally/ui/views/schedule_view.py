@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QLineEdit, QSpinBox
 
 from bowtally.services import course_service as cs
 from bowtally.services import tournament_service as ts
-from bowtally.ui import busy, button, show_error
+from bowtally.ui import burger_button, busy, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.empty_state import EmptyState
@@ -12,7 +12,7 @@ from bowtally.ui.components.form_field import TimeField
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.context import context
 from bowtally.ui.dialogs.record_dialog import RecordDialog
-from bowtally.ui.views import ListView
+from bowtally.ui.views import ListView, menu
 
 HEADERS = ["Gruppe", "Startzeit", "Dauer (min)", "Teilnehmer"]
 
@@ -69,9 +69,14 @@ class ScheduleView(ListView):
         empty.actionTriggered.connect(self.new_item)
         self._btn_new = button("Neue Gruppe", self.new_item, "primary",
                                "Neue Startgruppe anlegen (Strg+N)")
-        self.header.add(self._btn_new,
-                        button("Zeitplan drucken", self._print_schedule,
-                               tooltip="Zeitplan-Aushang als PDF"))
+        self.header.add(self.search)
+        self.header.add(burger_button("Aktionen", menu=menu(self, [
+            ("Exportieren", lambda: self._export_sheets(False), True),
+            ("Zeitplan drucken", self._print_schedule, True),
+            ("Neue Gruppe", self.new_item, True),
+        ])))
+        self._btn_new = button("Neue Gruppe", self.new_item, "primary",
+                               "Neue Startgruppe anlegen (Strg+N)")
         self.table.activated.connect(self.edit_item)
         self._groups = {}
         # participant start_group lookup for participant counts
@@ -100,8 +105,7 @@ class ScheduleView(ListView):
             self._participant_counts.get(g.group_name, ""),
         ] for g in groups], [g.id for g in groups])
         n = len(groups)
-        self.header.set_subtitle(f"{n} Gruppe{'n' if n != 1 else ''}"
-                                 + (f" | Turnier: {t.name}" if t else ""))
+        self.header.set_subtitle(f"{n} Gruppe{'n' if n != 1 else ''}")
         self.on_selection(self.table.selected_ids())
 
     def on_selection(self, ids):
@@ -111,60 +115,21 @@ class ScheduleView(ListView):
         if g is None:
             self.action_bar.set_actions("", [])
             return
-        self.action_bar.set_actions(g.group_name,
-            [Action("Bearbeiten", self.edit_item, enabled=not closed),
-             Action("Löschen", self.delete_item, "danger", enabled=not closed)])
-
-    def new_item(self):
-        if not context.tournament_id or self.tournament_closed:
-            return
-        dlg = ScheduleGroupDialog(parent=self)
-        if dlg.exec():
-            self.refresh()
-            self.table.select_ids([dlg.saved_id])
-
-    def edit_item(self):
-        g = self._groups.get(self.table.selected_id())
-        if g is None or self.tournament_closed:
-            return
-        dlg = ScheduleGroupDialog(g, parent=self)
-        if dlg.exec():
-            self.refresh()
-            self.table.select_ids([dlg.saved_id])
+        self.action_bar.set_actions(g.group_name, [
+            Action("Bearbeiten", lambda: self.edit_item(), not closed),
+            Action("Löschen", lambda: self.delete_item(), not closed),
+        ])
 
     def delete_item(self):
         g = self._groups.get(self.table.selected_id())
         if g is None:
             return
-        if not ConfirmDialog.ask(self, "Gruppe löschen?", g.group_name + " wird gelöscht."):
+        if not ConfirmDialog.ask(self, "Gruppe löschen?",
+                                 f"„{g.group_name}“ wird gelöscht.", "Löschen", destructive=True):
             return
         try:
             cs.delete_group(g.id)
         except Exception as exc:
-            show_error(self, exc, "Löschen fehlgeschlagen")
+            show_error(self, exc, "Gruppe konnte nicht gelöscht werden")
             return
-        Toast.show(self, "Gruppe " + g.group_name + " gelöscht", Toast.SUCCESS)
         self.refresh()
-
-    def context_entries(self, row_id):
-        g = self._groups.get(row_id)
-        if g is None:
-            return []
-        closed = self.tournament_closed
-        return [("Bearbeiten", self.edit_item, not closed),
-                None,
-                ("Löschen", self.delete_item, not closed)]
-
-    def _print_schedule(self):
-        tid = context.tournament_id
-        if not tid:
-            return
-        try:
-            with busy():
-                from bowtally.reports.course_plan import build_schedule_plan
-                from bowtally.ui.dialogs.export_helper import open_path
-                path = build_schedule_plan(tid)
-            Toast.show(self, "Zeitplan erstellt", Toast.SUCCESS,
-                       ("Öffnen", lambda: open_path(self, path)))
-        except Exception as exc:
-            show_error(self, exc, "PDF konnte nicht erstellt werden")

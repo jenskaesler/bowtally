@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLineEdit, QList
 
 from bowtally.services import helper_service as hs
 from bowtally.services.settings_service import KEY_EMAIL_TPL_HELPER, KEY_WHATSAPP_TPL_HELPER
-from bowtally.ui import busy, button, show_error
+from bowtally.ui import burger_button, busy, button, show_error, theme
 from bowtally.ui.utils.mailto import open_mailto, tournament_ctx
 from bowtally.ui.utils.whatsapp import normalize_phone, open_whatsapp
 from bowtally.ui.components.action_bar import Action
@@ -19,7 +19,7 @@ from bowtally.ui.components.toast import Toast
 from bowtally.ui.context import context
 from bowtally.ui.dialogs.export_helper import export_button
 from bowtally.ui.dialogs.record_dialog import RecordDialog
-from bowtally.ui.views import ListView
+from bowtally.ui.views import ListView, menu
 
 HEADERS = ["Name", "Aufgabe", "Von", "Bis", "Bestätigt", "Telefon", "E-Mail"]
 LOCKED_HINT = ("Die Ergebnisliste ist erstellt oder das Turnier abgeschlossen – "
@@ -147,17 +147,18 @@ class HelpersView(ListView):
         self._empty = empty
         self._locked = False
 
-        # order in the header, left to right: search, export, print, from members, new helper
-        self.header.add(export_button(self, "helfer", self._export_sheets,
-                                      lambda: len(self.table.visible_ids())
-                                      if self.table.is_filtered() else None))
-        self.header.add(button("Helferliste drucken", self._print_list,
-                              tooltip="Helferliste als PDF erstellen"))
-        self.btn_pick = button("Aus Mitgliederkartei", self._pick_from_members,
-                               tooltip=PICK_TIP)
+        # header: search (left), burger menu with export/print/pick/new (right)
+        self.header.add(self.search)
+        self.header.add(burger_button("Aktionen", menu=menu(self, [
+            ("Exportieren", lambda: self._export_sheets(False), True),
+            ("Helferliste drucken", self._print_list, True),
+            None,
+            ("Aus Mitgliederkartei", self._pick_from_members, True),
+            ("Neuer Helfer", self.new_item, True),
+        ])))
+        self.btn_pick = button("Aus Mitgliederkartei", self._pick_from_members, tooltip=PICK_TIP)
         self.btn_new = button("Neuer Helfer", self.new_item, "primary", NEW_TIP)
-        self.header.add(self.btn_pick)
-        self.header.add(self.btn_new)
+        # these are now in the burger menu, but keep references for lock state
         self.table.activated.connect(self.edit_item)
         self._rows: dict[int, object] = {}
 

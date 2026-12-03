@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineE
 
 from bowtally.services import participant_service as ps
 from bowtally.services import tournament_service as ts
-from bowtally.ui import button, show_error
+from bowtally.ui import burger_button, button, show_error, theme
 from bowtally.ui.components.capacity_bar import CapacityBar
 from bowtally.ui.components.data_table import (Cell, DataTable, optional, optional_columns,
                                                optional_values)
@@ -17,7 +17,7 @@ from bowtally.ui.components.search_bar import SearchBar
 from bowtally.ui.components.status_chip import payment_chip, registration_chip
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.context import context
-from bowtally.ui.views import BAR_BOTTOM_MARGIN
+from bowtally.ui.views import BAR_BOTTOM_MARGIN, ListView, menu
 from bowtally.ui.views.participants_view import money
 
 HEADERS = ["Nr.", "Name", "Verein", "Klasse", "Anmeldung", "Zahlung"]
@@ -71,16 +71,27 @@ class CheckinView(QWidget):
         self.table.selectionChanged.connect(self._on_selection)
         self.table.activated.connect(lambda _id: self.checkin_selected())
 
-        # one row: counter + capacity left, search + buttons right-aligned
+        # header with search (left), burger menu with export/import (right)
+        header = QWidget()
+        header_lay = QHBoxLayout(header)
+        header_lay.setContentsMargins(0, 0, 0, BAR_BOTTOM_MARGIN)
+        header_lay.addWidget(self.search)
+        header_lay.addStretch(1)
+        header_lay.addWidget(burger_button("Aktionen", menu=menu(self, [
+            ("Exportieren", lambda: self._export_sheets(False), True),
+            ("Importieren", self._import, True),
+        ])))
+
+        # one row: counter + capacity left, buttons right-aligned
         top = QHBoxLayout()
         top.addWidget(self.counter)
         top.addSpacing(20)
         top.addWidget(self.capacity)
         top.addStretch(1)
-        for w in (self.search, self.btn_checkin, self.btn_walkin):
+        for w in (self.btn_checkin, self.btn_walkin):
             # bottom-aligned: the big counter must not change the gap to the list
             top.addWidget(w, 0, Qt.AlignmentFlag.AlignBottom)
-        top.setContentsMargins(0, 0, 0, BAR_BOTTOM_MARGIN)
+        top.setContentsMargins(0, 0, 0, 0)
         actions = QHBoxLayout()
         actions.addWidget(self.phase_hint)
         actions.addWidget(self.payment_warning)
@@ -90,6 +101,7 @@ class CheckinView(QWidget):
         main = QVBoxLayout()
         main.setContentsMargins(0, 8, 0, 0)
         main.setSpacing(10)
+        main.addWidget(header)
         main.addLayout(top)
         main.addLayout(actions)
         main.addWidget(self.table, 1)

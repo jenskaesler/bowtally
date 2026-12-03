@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QComboBox, QLineEdit, QPlainTextEdit, QSpinBox
 from bowtally.services import master_data_service as md
 from bowtally.services import prize_service as ps
 from bowtally.services import tournament_service as ts
-from bowtally.ui import button, show_error
+from bowtally.ui import burger_button, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import Cell
@@ -14,7 +14,7 @@ from bowtally.ui.components.form_field import CurrencyField
 from bowtally.ui.components.toast import Toast
 from bowtally.ui.context import context
 from bowtally.ui.dialogs.record_dialog import RecordDialog
-from bowtally.ui.views import ListView
+from bowtally.ui.views import ListView, menu
 
 HEADERS = ["Platz", "Name", "Bogenklasse", "Wert", "Beschreibung"]
 
@@ -87,7 +87,13 @@ class PrizesView(ListView):
         empty.actionTriggered.connect(self.new_item)
         self._btn_new = button("Neuer Preis", self.new_item, "primary",
                                "Neuen Preis anlegen (Strg+N)")
-        self.header.add(self._btn_new)
+        self.header.add(self.search)
+        self.header.add(burger_button("Aktionen", menu=menu(self, [
+            ("Exportieren", lambda: self._export_sheets(False), True),
+            ("Neuer Preis", self.new_item, True),
+        ])))
+        self._btn_new = button("Neuer Preis", self.new_item, "primary",
+                               "Neuen Preis anlegen (Strg+N)")
         self.table.activated.connect(self.edit_item)
         self._prizes = {}
 
