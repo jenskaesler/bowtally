@@ -126,9 +126,18 @@ class DateField(QLineEdit):
         self._last = QDate()
         self.editingFinished.connect(self._on_finished)
         self._calendar = None
+        # Calendar button as trailing action (like PasswordField eye icon)
+        self._cal_action = self.addAction(QIcon(), QLineEdit.ActionPosition.TrailingPosition)
+        self._cal_action.triggered.connect(self.show_calendar)
+        self._update_cal_icon()
+
+    def _update_cal_icon(self):
+        color = theme.current().get("text2", "#212121")
+        self._cal_action.setIcon(QIcon(theme.pixmap("calendar", color, 14)))
+        self._cal_action.setToolTip("Kalender öffnen (F4 oder Alt+Pfeil runter)")
 
     def _digits(self) -> str:
-        return ''.join(ch for ch in self.text() if ch.isdigit() or ch == '.')
+        return ''.join(ch for ch in self.text() if ch.isdigit())
 
     def is_blank(self) -> bool:
         return not self._digits()
@@ -154,7 +163,11 @@ class DateField(QLineEdit):
         elif t is None:
             d = QDate()
         else:
-            d = QDate.fromString(str(t), 'dd.MM.yyyy')
+            # Handle datetime.date and other date-like objects
+            if hasattr(t, 'year') and hasattr(t, 'month') and hasattr(t, 'day'):
+                d = QDate(t.year, t.month, t.day)
+            else:
+                d = QDate.fromString(str(t), 'dd.MM.yyyy')
         if d.isValid():
             self._last = d
             self.setText(d.toString('dd.MM.yyyy'))
@@ -164,9 +177,23 @@ class DateField(QLineEdit):
     def set_date(self, d) -> None:
         self.setTime(d)
 
+    def setDate(self, d) -> None:
+        self.setTime(d)
+
+    def date(self) -> QDate:
+        return self._parsed() or QDate()
+
+    def setReadOnly(self, read_only: bool) -> None:
+        super().setReadOnly(read_only)
+        self._cal_action.setVisible(not read_only)
+
     def field_value(self) -> QDate | None:
         d = self._parsed()
-        return None if d is None and not self.allow_empty else d
+        if d is None:
+            return None if self.allow_empty else None
+        # Return Python date for database compatibility
+        from datetime import date
+        return date(d.year(), d.month(), d.day())
 
     def set_field_value(self, value) -> None:
         self.set_date(value)

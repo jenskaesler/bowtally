@@ -14,7 +14,8 @@ class MemberHeaderCard(ProfileHeaderCard):
         name = f"{first_name or ''} {last_name or ''}".strip() or "Neues Mitglied"
         sub = " · ".join(filter(None, [
             f"Mitgliedsnummer {member_number}" if member_number else "", city or "",
-            f"Mitglied seit {member_since:%d.%m.%Y}" if member_since else ""]))
+            f"Mitglied seit {member_since.strftime('%d.%m.%Y')}" if hasattr(member_since, 'strftime')
+            else f"Mitglied seit {member_since.toString('dd.MM.yyyy')}" if member_since else ""]))
         chips = [membership_chip(membership_status)]
         if membership_type:
             chips.append((membership_type, "primary"))
