@@ -146,7 +146,7 @@ def _choice_combo(choices: list[str], editable: bool = True) -> QComboBox:
 def _multi_choice_combo(choices: list[str]) -> QComboBox:
     """Combo with checkable items for multi-selection. Stores as comma-separated string."""
     from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QStandardItemModel, QStandardItem
+    from PySide6.QtGui import QStandardItemModel, QStandardItem
 
     combo = QComboBox()
     combo.setEditable(False)
