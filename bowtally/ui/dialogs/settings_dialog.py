@@ -652,10 +652,14 @@ class SettingsDialog(QDialog):
                 _fill_from_member(current_member_id)
 
             # Bei Auswahl im Picker: Textfelder aus dem Mitglied befüllen
+            # Capture current iteration's variables to avoid closure bug
+            def _make_fill_handler(cb, fn, ln, ph, em):
+                return lambda _=0: _fill_from_member(cb.currentData()) if cb.currentData() else (
+                    fn.clear(), ln.clear(), ph.clear(), em.clear()
+                )
             member_combo.currentIndexChanged.connect(
-                lambda _=0, cb=member_combo: _fill_from_member(cb.currentData()) if cb.currentData() else (
-                    fname_edit.clear(), lname_edit.clear(), phone_edit.clear(), email_edit.clear()
-                ))
+                _make_fill_handler(member_combo, fname_edit, lname_edit, phone_edit, email_edit)
+            )
             self.value_widgets[f"{role_key}_member_id"] = member_combo
             self.club_edits[f"{role_key}_email"] = email_edit
 
@@ -878,6 +882,11 @@ class SettingsDialog(QDialog):
         self._backup_keep_count.setFixedWidth(SETTINGS_COMBO_W)
         self._backup_zip_password = PasswordField()
         self._backup_zip_password.setPlaceholderText("Pflichtfeld")
+        # Pre-fill with stored password (from keyring or base64 fallback)
+        from bowtally.services import backup_service as bs
+        stored_pw = bs._get_password("backup_zip_password")
+        if stored_pw:
+            self._backup_zip_password.setText(stored_pw)
         suggest_btn = button("Passwort vorschlagen", lambda: self._suggest_backup_password(),
                              tooltip="Zufälliges Passwort erzeugen")
         password_row = QHBoxLayout()

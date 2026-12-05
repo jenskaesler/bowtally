@@ -411,6 +411,9 @@ def read_value(w: QWidget):
     if isinstance(w, (QSpinBox, QDoubleSpinBox)):
         return w.value()
     if isinstance(w, QComboBox):
+        # Custom multi-choice combo with current_data/set_current_data methods
+        if hasattr(w, "current_data") and callable(w.current_data):
+            return w.current_data()
         if w.isEditable():
             return w.currentText().strip()
         # combos with item data return the data (None allowed, e.g. "(keine)"), else the text
@@ -436,13 +439,20 @@ def write_value(w: QWidget, value) -> None:
     elif isinstance(w, QSpinBox):
         w.setValue(int(value or w.minimum()))
     elif isinstance(w, QComboBox):
-        idx = w.findData(value) if value is not None else -1
-        if idx < 0 and value is not None:
-            idx = w.findText(str(value))
-        if w.isEditable() and idx < 0:
-            w.setEditText("" if value is None else str(value))
+        # Custom multi-choice combo with current_data/set_current_data methods
+        if hasattr(w, "set_current_data") and callable(w.set_current_data):
+            w.set_current_data(value or "")
+        elif hasattr(w, "current_data") and callable(w.current_data):
+            # Fallback for combos that only have current_data (read-only custom combo)
+            pass
         else:
-            w.setCurrentIndex(max(idx, 0))
+            idx = w.findData(value) if value is not None else -1
+            if idx < 0 and value is not None:
+                idx = w.findText(str(value))
+            if w.isEditable() and idx < 0:
+                w.setEditText("" if value is None else str(value))
+            else:
+                w.setCurrentIndex(max(idx, 0))
 
 
 def _change_signal(w: QWidget):

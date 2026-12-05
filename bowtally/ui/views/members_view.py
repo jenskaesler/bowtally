@@ -143,6 +143,95 @@ def _choice_combo(choices: list[str], editable: bool = True) -> QComboBox:
     return combo
 
 
+def _multi_choice_combo(choices: list[str]) -> QComboBox:
+    """Combo with checkable items for multi-selection. Stores as comma-separated string."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QStandardItemModel, QStandardItem
+
+    combo = QComboBox()
+    combo.setEditable(False)
+    model = QStandardItemModel()
+    combo.setModel(model)
+
+    # Add items with checkboxes
+    for choice in choices:
+        item = QStandardItem(choice)
+        item.setCheckable(True)
+        item.setCheckState(Qt.CheckState.Unchecked)
+        model.appendRow(item)
+
+    # Add "Alles abwählen" and "Alle auswählen" items
+    sep = QStandardItem()
+    sep.setFlags(Qt.ItemFlag.NoItemFlags)
+    model.appendRow(sep)
+
+    clear_item = QStandardItem("Alles abwählen")
+    clear_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+    clear_item.setData("__clear_all__", Qt.ItemDataRole.UserRole)
+    model.appendRow(clear_item)
+
+    select_all_item = QStandardItem("Alle auswählen")
+    select_all_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+    select_all_item.setData("__select_all__", Qt.ItemDataRole.UserRole)
+    model.appendRow(select_all_item)
+
+    # Handle check state changes
+    def _on_item_changed(item):
+        if item.data(Qt.ItemDataRole.UserRole) == "__clear_all__":
+            if item.checkState() == Qt.CheckState.Checked:
+                for row in range(model.rowCount()):
+                    m = model.item(row)
+                    if m and m.isCheckable():
+                        m.setCheckState(Qt.CheckState.Unchecked)
+                item.setCheckState(Qt.CheckState.Unchecked)
+        elif item.data(Qt.ItemDataRole.UserRole) == "__select_all__":
+            if item.checkState() == Qt.CheckState.Checked:
+                for row in range(model.rowCount()):
+                    m = model.item(row)
+                    if m and m.isCheckable():
+                        m.setCheckState(Qt.CheckState.Checked)
+                item.setCheckState(Qt.CheckState.Unchecked)
+        else:
+            # Update display text
+            checked = []
+            for row in range(model.rowCount()):
+                m = model.item(row)
+                if m and m.isCheckable() and m.checkState() == Qt.CheckState.Checked:
+                    checked.append(m.text())
+            combo.setItemText(0, ", ".join(checked) if checked else "Bitte wählen…")
+
+    model.itemChanged.connect(_on_item_changed)
+
+    # Add a dummy first item for display
+    combo.setItemText(0, "Bitte wählen…")
+
+    # Store current checked values
+    combo.current_data = lambda: ", ".join([
+        model.item(row).text()
+        for row in range(model.rowCount())
+        if model.item(row) and model.item(row).isCheckable()
+        and model.item(row).checkState() == Qt.CheckState.Checked
+    ])
+
+    def set_current_data(value: str):
+        if not value:
+            for row in range(model.rowCount()):
+                m = model.item(row)
+                if m and m.isCheckable():
+                    m.setCheckState(Qt.CheckState.Unchecked)
+            combo.setItemText(0, "Bitte wählen…")
+            return
+        vals = [v.strip() for v in value.split(",") if v.strip()]
+        for row in range(model.rowCount()):
+            m = model.item(row)
+            if m and m.isCheckable() and m.text() in vals:
+                m.setCheckState(Qt.CheckState.Checked)
+        combo.setItemText(0, value)
+
+    combo.set_current_data = set_current_data
+    return combo
+
+
 def _fee_group_combo() -> QComboBox:
     """Fee groups from the settings; item data = (amount, interval). A stored name that no
     longer exists is added as a plain entry, so the member keeps it."""
@@ -385,10 +474,15 @@ class MemberDialog(RecordDialog):
                                             [("Verband", federation)]])
 
         sports = self._new_form()
-        sports.add("disciplines", "Disziplinen", _choice_combo(["3D", "Feld", "Halle", "WA 720", "WA 50m", "FITA"], editable=True))
-        sports.add("equipment", "Sportgerät", _choice_combo(["Recurve", "Compound", "Blankbogen", "Langbogen", "Jagdrecurve", "Traditional"], editable=True))
-        sports.add("competition_class", "Wettkampfklasse", _choice_combo(["Herren", "Damen", "Jugend", "Junioren", "Master", "Senioren"], editable=True))
-        sports.add("team", "Mannschaft", QLineEdit())
+        # Multi-select combos, same width as Mannschaft field
+        disciplines_combo = _multi_choice_combo(["3D", "Feld", "Halle", "WA 720", "WA 50m", "FITA"])
+        equipment_combo = _multi_choice_combo(["Recurve", "Compound", "Blankbogen", "Langbogen", "Jagdrecurve", "Traditional"])
+        competition_class_combo = _multi_choice_combo(["Herren", "Damen", "Jugend", "Junioren", "Master", "Senioren"])
+        team_edit = QLineEdit()
+        sports.add("disciplines", "Disziplinen", disciplines_combo)
+        sports.add("equipment", "Sportgerät", equipment_combo)
+        sports.add("competition_class", "Wettkampfklasse", competition_class_combo)
+        sports.add("team", "Mannschaft", team_edit)
         sports.add("performance_level", "Leistungsniveau", _choice_combo(["Freizeit", "Landesliga", "Bundesliga", "Nationalkader", "International"], editable=True))
         sports.add("license_number", "Lizenz-/Passnummer", QLineEdit(), short=True)
         # Trainer: nur Mitglieder mit der Funktion "Trainer" - gespeichert als Name (Textfeld)
