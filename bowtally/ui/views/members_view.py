@@ -144,12 +144,15 @@ def _choice_combo(choices: list[str], editable: bool = True) -> QComboBox:
 
 
 def _multi_choice_combo(choices: list[str]) -> QComboBox:
-    """Combo with checkable items for multi-selection. Stores as comma-separated string."""
+    """Combo with checkable items for multi-selection. Stores as comma-separated string.
+    Uses editable combo with read-only line edit to properly display selected values."""
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QStandardItemModel, QStandardItem
 
     combo = QComboBox()
-    combo.setEditable(False)
+    combo.setEditable(True)
+    combo.lineEdit().setReadOnly(True)
+    combo.lineEdit().setPlaceholderText("Bitte wählen…")
     model = QStandardItemModel()
     combo.setModel(model)
 
@@ -192,18 +195,15 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
                         m.setCheckState(Qt.CheckState.Checked)
                 item.setCheckState(Qt.CheckState.Unchecked)
         else:
-            # Update display text
+            # Update display text in line edit
             checked = []
             for row in range(model.rowCount()):
                 m = model.item(row)
                 if m and m.isCheckable() and m.checkState() == Qt.CheckState.Checked:
                     checked.append(m.text())
-            combo.setItemText(0, ", ".join(checked) if checked else "Bitte wählen…")
+            combo.lineEdit().setText(", ".join(checked) if checked else "")
 
     model.itemChanged.connect(_on_item_changed)
-
-    # Add a dummy first item for display
-    combo.setItemText(0, "Bitte wählen…")
 
     # Store current checked values
     combo.current_data = lambda: ", ".join([
@@ -219,14 +219,14 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
                 m = model.item(row)
                 if m and m.isCheckable():
                     m.setCheckState(Qt.CheckState.Unchecked)
-            combo.setItemText(0, "Bitte wählen…")
+            combo.lineEdit().clear()
             return
         vals = [v.strip() for v in value.split(",") if v.strip()]
         for row in range(model.rowCount()):
             m = model.item(row)
             if m and m.isCheckable() and m.text() in vals:
                 m.setCheckState(Qt.CheckState.Checked)
-        combo.setItemText(0, value)
+        combo.lineEdit().setText(value)
 
     combo.set_current_data = set_current_data
     return combo
