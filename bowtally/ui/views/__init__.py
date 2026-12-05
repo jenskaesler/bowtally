@@ -17,6 +17,7 @@ from bowtally.ui.context import context
 _CONTEXT_ICONS = {
     "Als Standard setzen": "check",
     "Fällige Beiträge erzeugen": "euro",
+    "Importieren": "inbox",
     "Bearbeiten": "edit",
     "Klasse ändern": "edit",
     "Kopieren": "copy",

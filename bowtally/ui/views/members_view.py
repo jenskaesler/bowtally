@@ -911,7 +911,7 @@ class MembersView(ListView):
                          search_placeholder="Name oder Mitgliedsnummer …")
         empty.actionTriggered.connect(self.new_item)
 
-        # Filter (oben links, direkt neben der Suche)
+        # Filter (linksbündig unter Titel/Subtitle)
         self._show_inactive = QCheckBox("Inaktive Mitglieder anzeigen")
         self._show_inactive.setChecked(
             QSettings("BowTally", "BowTally").value("members/show_inactive", False, type=bool))
@@ -923,7 +923,13 @@ class MembersView(ListView):
         for status in ms.PAYMENT_STATUS_CHOICES:
             self._payment_filter.addItem(status, status)
         self._payment_filter.currentIndexChanged.connect(lambda *_: self.refresh())
-        self.header.add(self._show_inactive, QLabel("Beitrag"), self._payment_filter)
+        filter_bar = QHBoxLayout()
+        filter_bar.addWidget(self._show_inactive)
+        filter_bar.addSpacing(16)
+        filter_bar.addWidget(QLabel("Beitrag"))
+        filter_bar.addWidget(self._payment_filter)
+        filter_bar.addStretch()
+        self.main_layout.insertLayout(1, filter_bar)
 
         burger_menu = menu(self, [
             ("Importieren", self._import, True),
@@ -935,7 +941,8 @@ class MembersView(ListView):
                                  if self.table.is_filtered() else None,
                                  extra_actions=(("Mitgliederliste als PDF", self._export_pdf),))
         export_sub.setTitle("Exportieren")
-        burger_menu.insertMenu(burger_menu.actions()[0], export_sub)
+        export_action = burger_menu.insertMenu(burger_menu.actions()[0], export_sub)
+        export_action.setIcon(theme.icon("file"))
         self.header.add(
             button("Neues Mitglied", self.new_item, "primary", "Neues Mitglied anlegen (Strg+N)"),
             burger_button("Weitere Aktionen", menu=burger_menu))

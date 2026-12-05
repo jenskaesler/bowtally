@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLineEdit, QMen
 
 from bowtally.io.importer import BOW_CLASS_IMPORT_FIELDS
 from bowtally.services import master_data_service as md
-from bowtally.ui import burger_button, busy, button, show_error
+from bowtally.ui import burger_button, busy, button, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import Cell, optional, optional_columns, optional_values
@@ -99,13 +99,18 @@ class BowClassesView(ListView):
         self._show_mine.toggled.connect(self.refresh)
         self._show_mine.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("bow_classes/show_mine", v))
-        self.header.add(self._show_mine)
+        filter_bar = QHBoxLayout()
+        filter_bar.addWidget(self._show_mine)
+        filter_bar.addStretch()
+        self.main_layout.insertLayout(1, filter_bar)
 
         burger_menu = QMenu(self)
         export_sub = export_menu(self, "bogenklassen", self._export_sheets)
         export_sub.setTitle("Exportieren")
-        burger_menu.addMenu(export_sub)
-        burger_menu.addAction("Importieren").triggered.connect(self._import)
+        burger_menu.addMenu(export_sub).setIcon(theme.icon("file"))
+        import_action = burger_menu.addAction("Importieren")
+        import_action.setIcon(theme.icon("inbox"))
+        import_action.triggered.connect(self._import)
         self.header.add(button("Neue Bogenklasse", self.new_item, "primary",
                                "Neue Bogenklasse anlegen (Strg+N)"),
                         burger_button("Weitere Aktionen", menu=burger_menu))

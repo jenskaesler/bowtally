@@ -215,15 +215,20 @@ class ArchersView(ListView):
         self._show_inactive.toggled.connect(self.refresh)
         self._show_inactive.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("archers/show_inactive", v))
-        self.header.add(self._show_inactive)
+        filter_bar = QHBoxLayout()
+        filter_bar.addWidget(self._show_inactive)
+        filter_bar.addStretch()
+        self.main_layout.insertLayout(1, filter_bar)
 
         burger_menu = QMenu(self)
         export_sub = export_menu(self, "schuetzen", self._export_sheets,
                                  lambda: len(self.table.visible_ids())
                                  if self.table.is_filtered() else None)
         export_sub.setTitle("Exportieren")
-        burger_menu.addMenu(export_sub)
-        burger_menu.addAction("Importieren").triggered.connect(self._import)
+        burger_menu.addMenu(export_sub).setIcon(theme.icon("file"))
+        import_action = burger_menu.addAction("Importieren")
+        import_action.setIcon(theme.icon("inbox"))
+        import_action.triggered.connect(self._import)
         self.header.add(
             button("Neuer Schütze", self.new_item, "primary", "Neuen Schützen anlegen (Strg+N)"),
             burger_button("Weitere Aktionen", menu=burger_menu))

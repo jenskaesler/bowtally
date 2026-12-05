@@ -5,7 +5,7 @@ from typing import Callable
 from PySide6.QtWidgets import QFileDialog, QMenu, QPushButton
 
 from bowtally.io import exporter
-from bowtally.ui import busy, button, show_error
+from bowtally.ui import busy, button, show_error, theme
 from bowtally.ui.components.toast import Toast
 
 FORMATS = [("Excel (.xlsx)", "Excel (*.xlsx)", ".xlsx"),
@@ -29,11 +29,12 @@ def export_menu(parent, default_stem: str, sheets: Callable[[bool], list],
             if len(groups) > 1:
                 m.addSection(title)
             for label, flt, ext in FORMATS:
-                m.addAction(label).triggered.connect(
+                m.addAction(theme.icon("file"), label).triggered.connect(
                     lambda _=False, f=filtered, fl=flt, e=ext: run_export(
                         parent, default_stem + e, fl, sheets(f)))
         for label, callback in extra_actions:
-            m.addAction(label).triggered.connect(lambda _=False, cb=callback: cb())
+            m.addAction(theme.icon("file"), label).triggered.connect(
+                lambda _=False, cb=callback: cb())
 
     m.aboutToShow.connect(rebuild)
     return m

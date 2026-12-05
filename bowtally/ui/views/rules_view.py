@@ -333,13 +333,18 @@ class _RulesTab(ListView):
         self._show_mine.toggled.connect(self.refresh)
         self._show_mine.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("rules/show_mine", v))
-        self.header.add(self._show_mine)
+        filter_bar = QHBoxLayout()
+        filter_bar.addWidget(self._show_mine)
+        filter_bar.addStretch()
+        self.main_layout.insertLayout(1, filter_bar)
 
         burger_menu = QMenu(self)
         export_sub = export_menu(self, "regelwerke", self._export_sheets)
         export_sub.setTitle("Exportieren")
-        burger_menu.addMenu(export_sub)
-        burger_menu.addAction("Importieren").triggered.connect(self._import)
+        burger_menu.addMenu(export_sub).setIcon(theme.icon("file"))
+        import_action = burger_menu.addAction("Importieren")
+        import_action.setIcon(theme.icon("inbox"))
+        import_action.triggered.connect(self._import)
         self.header.add(button("Neues Regelwerk", self.new_item, "primary",
                                "Neues Regelwerk anlegen (Strg+N)"),
                         burger_button("Weitere Aktionen", menu=burger_menu))
