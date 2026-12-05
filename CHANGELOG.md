@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an BowTally. Format nach
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach
 dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 
-## [2026.12.0] – 2026-12-01
+## [2026.12.0] – 2026-12-05
 
 ### Hinzugefügt
 - **📝 Text-Formatierung** — ~~Durchgestrichen~~ wurde durch `__unterstrichen__` ersetzt; die Formatierung erscheint nun als `<u>` in PDF/HTML, in WhatsApp als plain‑text `(u)`. Die Markdown‑Toolbar‑Schaltfläche wurde von `S` (Durchgestrichen) zu `U` (Unterstrichen) umgestellt.
@@ -16,6 +16,11 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 - **🔐 Passwort-Sichtbarkeit in Einstellungen** — In allen Passwort-Feldern der Einstellungen steht nun ein Auge-Icon am rechten Rand; darüber hinaus kann das Passwort per Klick ein- und ausgeblendet werden. Die separate "Anzeigen"-Check‑Box in den Backup‑Einstellungen wurde dadurch überflüssig und entfernt.
 - **☑️ Mehrfachauswahl in Tabellen** — Listen und Tabellen in der ganzen App erlauben nun grundsätzlich die Auswahl mehrerer Zeilen (Strg/Shift-Klick), nicht mehr nur in Schützen und Teilnehmer.
 - **📊 Turnierabschlussbericht** — Im Leitfaden der Phase *Abgeschlossen* erstellt ein neuer Knopf ein PDF mit Ergebnissen und Preisen je Klasse, Teilnehmer- und Gebührenstatistik, Helfer-Zusammenfassung und der Nachbesprechungs-Notiz. Fehlt die Notiz, fragt BowTally vor dem Export nach.
+- **👥 Vereinsvorstand-Filter** — In den Einstellungen (Vereinsvorstand) zeigen die Dropdowns für 1./2. Vorsitzender, Kassenwart, Schriftführer, Sportleiter, Bogenreferent nun nur Mitglieder an, die aktuell die entsprechende Funktion im Verein innehaben.
+- **🎯 Trainer-Filter** — Im Mitglied-Dialog (Tab Sport) zeigt das Feld *Trainer* nur Mitglieder mit der Funktion *Trainer*.
+- **☑️ Mehrfachauswahl für Sportdaten** — Disziplinen, Sportgerät und Wettkampfklasse im Mitglied-Dialog (Tab Sport) sind nun Mehrfachauswahl-Felder (Checkbox-Liste mit „Alle auswählen“/„Alles abwählen“).
+- **📦 Backup-Passwort** — Das Backup-Passwort wird nun beim Öffnen der Einstellungen aus dem Keyring (oder Base64-Fallback) vorgeladen und bleibt erhalten.
+- **🍔 Burger-Menüs mit Icons** — Turniere: Preise und Helfer haben Burger-Menüs mit Icons. Kalender: ICS Import/Export unter Burger-Menü mit Download/Upload-Icons.
 
 ### Geändert
 - **💾 Speichern-Verhalten vereinheitlicht** — In allen Bearbeiten-Dialogen (Schütze, Mitglied, Helfer, Inventar, Preis, Bogenklasse, Parcours, Regelwerk, Zeitplan, Wertungskarten-Vorlage) sowie in den Seitenleisten-Formularen (Startgebühren, Check-in) ist der Speichern-Knopf jetzt nur aktiv, wenn es eine ungespeicherte Änderung gibt. Speichern schließt den Dialog nicht mehr automatisch — er bleibt offen, damit weiter bearbeitet werden kann; zum Schließen gibt es den Knopf *Schließen*.
@@ -47,6 +52,7 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
   zusammengelegt. Der Tab bleibt immer sichtbar, die Knöpfe der Listen sind mit dem jeweiligen
   Haken bedienbar. Bestehende Mitglieder mit Funktionen erhalten den Haken automatisch
   (Datenbankschema 0050).
+- **☑️ Turniere-Filter** — Die Checkbox *Abgeschlossene Turniere anzeigen* wanderte aus dem Footer in den Header (oben links neben der Suche).
 
 ### Hinzugefügt
 
@@ -108,6 +114,9 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 - **📇 Schriftführer-Kontakt wurde nicht gespeichert** — Eingaben im Feld *Schriftführer/in*
   (Vereinsvorstand) wurden beim Speichern verworfen und beim nächsten Öffnen waren sie leer, ohne
   Fehlermeldung. Behoben.
+- **🐛 Vereinsvorstand: Daten landeten im falschen Feld** — Closure-Bug im Kontakte-Tab: Auswahl eines Mitglieds für einen Vorstands-Posten aktualisierte die Textfelder immer für den letzten Posten (Bogenreferent). Behoben durch Factory-Funktion, die die Iterationsvariablen einfängt.
+- **🐛 Backup-Passwort nicht persistiert** — Das Passwort-Feld war beim Dialog-Öffnen leer, obwohl ein Passwort im Keyring/Base64 gespeichert war. Jetzt wird der gespeicherte Wert beim Aufbau des Backup-Tabs vorgeladen.
+- **🐛 TypeError im Turnier-Kontextmenü** — Vergleich zwischen TournamentList und int beim Rechtsklick auf einen Turniereintrag. Behoben durch korrekte Nutzung des menu()-Helpers.
 
 ## [2026.11.8] – 2026-11-28
 
