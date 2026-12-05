@@ -374,22 +374,13 @@ def delete_membership_type(mt_id: int) -> None:
             mt.is_active = False
 
 
-def get_membership_type(mt_id: int) -> MembershipType | None:
-    """Get membership type by ID with fee group eager loaded."""
-    with session_scope() as s:
-        return s.get(MembershipType, mt_id)
-
-
 def get_fee_group_for_membership_type(membership_type_name: str) -> FeeGroup | None:
     """Get the fee group associated with a membership type by name."""
     with session_scope() as s:
         mt = s.scalar(select(MembershipType).where(MembershipType.name == membership_type_name))
-        if mt and mt.fee_group:
-            return mt.fee_group
-        # Check if any fee group has this membership_type_id
-        if mt:
-            return s.scalar(select(FeeGroup).where(FeeGroup.membership_type_id == mt.id))
-    return None
+        if mt is None:
+            return None
+        return s.scalar(select(FeeGroup).where(FeeGroup.membership_type_id == mt.id))
 
 
 def count_members_in_fee_group(name: str) -> int:
