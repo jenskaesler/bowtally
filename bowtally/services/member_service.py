@@ -50,8 +50,8 @@ PAYMENT_INTERVAL_CHOICES = ["jährlich", "halbjährlich", "vierteljährlich", "m
 PAYMENT_STATUS_CHOICES = ["offen", "bezahlt", "Rückstand"]
 PAYMENT_STATUS_KINDS = {"offen": "warning", "bezahlt": "success", "Rückstand": "danger"}
 FUNCTION_CHOICES = ["Vorsitzender", "stv. Vorsitzender", "Kassierer", "Schriftführer",
-                    "Trainer", "Mannschaftsführer", "Standaufsicht", "Schießleiter",
-                    "Waffenwart", "Sonstige"]
+                    "Sportleiter", "Bogenreferent", "Trainer", "Mannschaftsführer",
+                    "Standaufsicht", "Schießleiter", "Waffenwart", "Sonstige"]
 
 
 def is_valid_iban(iban: str) -> bool:
@@ -519,7 +519,32 @@ def _apply_function(f: MemberFunction, data: dict) -> None:
     f.notes = (data.get("notes") or "").strip() or None
 
 
-UNIQUE_FUNCTIONS = ("Vorsitzender", "stv. Vorsitzender", "Kassierer", "Schriftführer")
+UNIQUE_FUNCTIONS = ("Vorsitzender", "stv. Vorsitzender", "Kassierer", "Schriftführer",
+                    "Sportleiter", "Bogenreferent")
+
+# Vereinsvorstand-Rolle (Einstellungen) -> Funktion (Funktionen-Tab), für den gefilterten
+# Member-Picker: nur Mitglieder mit dieser aktuell zugewiesenen Funktion stehen dort zur Wahl.
+BOARD_ROLE_FUNCTIONS = {
+    "first_board": "Vorsitzender",
+    "second_board": "stv. Vorsitzender",
+    "treasurer": "Kassierer",
+    "secretary": "Schriftführer",
+    "sports_dir": "Sportleiter",
+    "bow_ref": "Bogenreferent",
+}
+
+
+def list_members_with_function(function_name: str) -> list[Member]:
+    """Members who currently hold the given club office/function (no end date, or one that
+    has not passed yet)."""
+    today = date.today()
+    with session_scope() as s:
+        return s.scalars(
+            select(Member).join(MemberFunction, MemberFunction.member_id == Member.id)
+            .where(MemberFunction.function == function_name,
+                  (MemberFunction.end_date.is_(None)) | (MemberFunction.end_date >= today))
+            .order_by(Member.last_name, Member.first_name)
+        ).all()
 
 
 def _check_function_uniqueness(s, function_name: str, member_id: int,

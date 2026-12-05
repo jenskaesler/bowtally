@@ -601,13 +601,17 @@ class SettingsDialog(QDialog):
         for i, (role_key, role_label) in enumerate(roles):
             box = QGroupBox(role_label)
             form = self._form(box)
-            # Member-Picker (ComboBox) für diese Rolle
+            # Member-Picker (ComboBox) für diese Rolle: nur Mitglieder mit der passenden Funktion
             member_combo = QComboBox()
             member_combo.setFixedWidth(SETTINGS_COMBO_W)
             member_combo.setMinimumHeight(22)
             member_combo.setProperty("_board_role", role_key)
             member_combo.addItem("Bitte wählen", None)
-            members = ms.list_members(include_inactive=True, only_helpers=False)
+            function_name = ms.BOARD_ROLE_FUNCTIONS.get(role_key)
+            if function_name:
+                members = ms.list_members_with_function(function_name)
+            else:
+                members = ms.list_members(include_inactive=True, only_helpers=False)
             for member in members:
                 member_combo.addItem(f"{member.last_name or ''}, {member.first_name or ''}", member.id)
             current_member_id = club.get(f"{role_key}_member_id")

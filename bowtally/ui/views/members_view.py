@@ -365,8 +365,10 @@ class MemberDialog(RecordDialog):
         membership.add("member_since", "Mitglied seit", DateField())
         membership.add("cancelled_on", "Gekündigt zum", DateField())
         self.membership_form = membership
-        # Connect membership type change to check for fee group
-        self.membership_form.fields["membership_type"].widget.currentIndexChanged.connect(
+        # "activated" (not currentIndexChanged): fires on every user pick from the list, even
+        # when the index doesn't change (e.g. the editable combo's blank state still reports
+        # index 0 internally, so picking the first entry wouldn't otherwise fire anything).
+        self.membership_form.fields["membership_type"].widget.activated.connect(
             self._on_membership_type_changed)
         federation = self._new_form()
         federation.add("association_name", "Verband", QLineEdit())
@@ -389,7 +391,14 @@ class MemberDialog(RecordDialog):
         sports.add("team", "Mannschaft", QLineEdit())
         sports.add("performance_level", "Leistungsniveau", _choice_combo(["Freizeit", "Landesliga", "Bundesliga", "Nationalkader", "International"], editable=True))
         sports.add("license_number", "Lizenz-/Passnummer", QLineEdit(), short=True)
-        sports.add("coach", "Trainer", _choice_combo(ms.FUNCTION_CHOICES))
+        # Trainer: nur Mitglieder mit der Funktion "Trainer" - gespeichert als Name (Textfeld)
+        trainer_combo = QComboBox()
+        trainer_combo.setEditable(True)
+        trainer_combo.addItem("Bitte wählen", "")
+        for member in ms.list_members_with_function("Trainer"):
+            trainer_combo.addItem(f"{member.last_name or ''}, {member.first_name or ''}",
+                                  f"{member.last_name or ''}, {member.first_name or ''}")
+        sports.add("coach", "Trainer", trainer_combo)
         qualifications = self._new_form()
         qualifications.add("competition_eligible", "Wettkampf", QCheckBox("Wettkampfberechtigung"))
         qualifications.add("sport_active", "Sportlich", QCheckBox("Sportlich aktiv"))
