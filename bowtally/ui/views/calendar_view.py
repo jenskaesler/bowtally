@@ -20,7 +20,8 @@ from PySide6.QtWidgets import (
 from bowtally.services import calendar_service as cal
 from bowtally.services import settings_service as ss
 from bowtally.services import tournament_service as ts
-from bowtally.ui import button, show_error
+from bowtally.ui import button, show_error, theme
+from bowtally.ui.views import menu
 from bowtally.ui import theme
 from bowtally.ui.components.status_chip import PHASE_KINDS
 
@@ -476,11 +477,12 @@ class CalendarView(QWidget):
         nav.addWidget(self._title_lbl, 1)
         nav.addLayout(mode_bar)
         nav.addSpacing(8)
-        nav.addWidget(button("ICS importieren", self._import_ics,
-                             tooltip="Termine aus einer Kalender-Datei (.ics) übernehmen; "
-                                     "sie erscheinen neben den Turnieren"))
-        nav.addWidget(button("ICS exportieren", self._export_ics,
-                             tooltip="Alle Turniere als Kalender-Datei exportieren"))
+        # Burger menu with ICS import/export
+        ics_menu = menu(self, [
+            ("ICS importieren", self._import_ics, True),
+            ("ICS exportieren", self._export_ics, True),
+        ])
+        nav.addWidget(button("ICS", menu=ics_menu, tooltip="ICS importieren / exportieren"))
 
         # --- scroll area ---------------------------------------------------
         self._content = QWidget()

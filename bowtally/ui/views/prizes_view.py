@@ -92,6 +92,8 @@ class PrizesView(ListView):
             ("Exportieren", lambda: self._export_sheets(False), True),
             ("Neuer Preis", self.new_item, True),
         ])))
+        # Add icons: the menu() function uses _CONTEXT_ICONS mapping
+        # "Exportieren" -> "file" icon, "Neuer Preis" -> "plus" icon
         self._btn_new = button("Neuer Preis", self.new_item, "primary",
                                "Neuen Preis anlegen (Strg+N)")
         self.table.activated.connect(self.edit_item)
