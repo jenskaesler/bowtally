@@ -76,27 +76,38 @@ def compute_ranking(tournament_id: int, mode: str | None = None, overall: bool =
     by_class: dict[int | None, list[RankRow]] = {bc.id: [] for bc in t.bow_classes}
     shoot_off = lambda p: (p.shoot_off_points or 0) if use_shoot_off else 0  # noqa: E731
 
+    ACTIVE_FOR_RANKING = {"registered", "confirmed", "checked_in", "dnf"}
+
     if scoring_mode == "total_only":
         scores = get_all_scores(tournament_id)
         for p in t.participants:
+            if p.registration_status not in ACTIVE_FOR_RANKING:
+                continue
             sc = scores.get((p.id, 0, 0, 1))
             total = sc.points if sc else 0
+            # Populate shot_points for top_hits_first tie-break in total_only mode
+            shots = []
+            if sc and sc.shots:
+                shots = [s.points for s in sc.shots]
             row = RankRow(participant_id=p.id, start_number=p.start_number,
                           name=f"{p.archer.last_name}, {p.archer.first_name}",
                           club=p.archer.club or "", bow_class_id=p.bow_class_id,
                           bow_class=p.bow_class.name if p.bow_class else "-",
                           target_totals=[], total=total,
                           specials=dict(sc.specials or {}) if sc else {}, shoot_off=shoot_off(p),
-                          shoot_off_entered=p.shoot_off_points)
+                          shoot_off_entered=p.shoot_off_points, shot_points=shots)
             by_class.setdefault(OVERALL if overall else p.bow_class_id, []).append(row)
 
     elif scoring_mode == "per_round":
         scores = get_all_scores(tournament_id)
         round_numbers = list(range(1, num_rounds + 1))
         for p in t.participants:
+            if p.registration_status not in ACTIVE_FOR_RANKING:
+                continue
             rtotals = []
             grand = 0
             spec_total: dict[str, int] = {}
+            shots = []
             for rn in round_numbers:
                 sc = scores.get((p.id, rn, 0, 1))
                 pts = sc.points if sc else None
@@ -104,18 +115,22 @@ def compute_ranking(tournament_id: int, mode: str | None = None, overall: bool =
                 grand += pts or 0
                 for k, v in (sc.specials or {}).items() if sc else ():
                     spec_total[k] = spec_total.get(k, 0) + v
+                if sc and sc.shots:
+                    shots.extend(s.points for s in sc.shots)
             row = RankRow(participant_id=p.id, start_number=p.start_number,
                           name=f"{p.archer.last_name}, {p.archer.first_name}",
                           club=p.archer.club or "", bow_class_id=p.bow_class_id,
                           bow_class=p.bow_class.name if p.bow_class else "-",
                           target_totals=[], round_totals=rtotals, total=grand,
                           specials=spec_total, shoot_off=shoot_off(p),
-                          shoot_off_entered=p.shoot_off_points)
+                          shoot_off_entered=p.shoot_off_points, shot_points=shots)
             by_class.setdefault(OVERALL if overall else p.bow_class_id, []).append(row)
 
     else:  # per_target (single or multi-round)
         all_scores = get_all_scores(tournament_id)
         for p in t.participants:
+            if p.registration_status not in ACTIVE_FOR_RANKING:
+                continue
             totals, shots = [], []
             spec_total: dict[str, int] = {}
             for rn in range(1, num_rounds + 1):

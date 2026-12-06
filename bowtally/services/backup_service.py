@@ -90,11 +90,9 @@ def _set_password(key: str, value: str) -> None:
 
 
 def _backup_password() -> str:
-    password = _get_password("backup_zip_password")
-    if not password:
-        raise ValueError("Kein Backup-Passwort gesetzt. "
-                         "Bitte unter Einstellungen > Backup ein Passwort festlegen.")
-    return password
+    """Returns the backup password, or empty string if not set.
+    Callers should check for empty string and handle appropriately."""
+    return _get_password("backup_zip_password")
 
 
 # ------------------------------------------------------------------ export
@@ -187,6 +185,9 @@ def backup_local() -> str:
     if not path:
         raise ValueError("Kein Backup-Pfad konfiguriert.")
     password = _backup_password()
+    if not password:
+        raise ValueError("Kein Backup-Passwort gesetzt. "
+                         "Bitte unter Einstellungen > Backup ein Passwort festlegen.")
     dest = Path(path)
     dest.mkdir(parents=True, exist_ok=True)
     file_path = dest / _zip_name()
@@ -205,6 +206,9 @@ def backup_network() -> str:
     if not path:
         raise ValueError("Kein Netzwerkpfad konfiguriert.")
     password = _backup_password()
+    if not password:
+        raise ValueError("Kein Backup-Passwort gesetzt. "
+                         "Bitte unter Einstellungen > Backup ein Passwort festlegen.")
     if ss.get_bool("backup_network_requires_auth"):
         user = ss.get("backup_network_user") or ""
         pwd = _get_password("backup_network_password")
@@ -305,6 +309,9 @@ def backup_nextcloud() -> str:
     if not url or not user:
         raise ValueError("Nextcloud-URL und Benutzername erforderlich.")
     password = _backup_password()
+    if not password:
+        raise ValueError("Kein Backup-Passwort gesetzt. "
+                         "Bitte unter Einstellungen > Backup ein Passwort festlegen.")
     auth = _nc_auth(user, pwd)
     with session_scope() as session:
         backup = create_backup(session, __version__)

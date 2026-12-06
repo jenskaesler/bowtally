@@ -3,7 +3,6 @@
 import hashlib
 import json
 import logging
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -95,23 +94,24 @@ class UpdateService:
             pending.unlink(missing_ok=True)
             return
         self._delete_later(Path(target))
-        try:
-            pending.unlink(missing_ok=True)
-        except OSError:
-            pass
+        # Do NOT unlink pending here; _delete_later will unlink it on success
+        # If deletion fails, the file remains for next startup retry
 
     def _delete_later(self, path: Path, delay: float = 2.0) -> None:
-        try:
-            time.sleep(delay)
-            path.unlink(missing_ok=True)
-        except OSError as exc:
-            log.debug("Cleanup of %s failed: %s", path, exc)
+        # Use QTimer to avoid blocking the GUI thread
+        from PySide6.QtCore import QTimer
+        def _do_delete():
             try:
-                self.config_dir.mkdir(parents=True, exist_ok=True)
-                (self.config_dir / "cleanup_pending.txt").write_text(str(path),
-                                                                     encoding="utf-8")
-            except OSError:
-                pass
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                log.debug("Cleanup of %s failed: %s", path, exc)
+                try:
+                    self.config_dir.mkdir(parents=True, exist_ok=True)
+                    (self.config_dir / "cleanup_pending.txt").write_text(str(path),
+                                                                         encoding="utf-8")
+                except OSError:
+                    pass
+        QTimer.singleShot(int(delay * 1000), _do_delete)
 
     def last_check_str(self) -> str:
         import datetime
@@ -123,8 +123,7 @@ class UpdateService:
             return "nie"
 
     def _set_last_check(self) -> None:
-        import time
-        (self.config_dir / "last_update_check.txt").write_text(str(int(time.time())),
+                (self.config_dir / "last_update_check.txt").write_text(str(int(time.time())),
                                                                 encoding="utf-8")
 
 

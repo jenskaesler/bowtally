@@ -694,6 +694,10 @@ def import_members(records: list[dict], strategy: str) -> dict:
             else:
                 m = Member(member_number=number or _next_number(s), active=True)
                 _apply(m, {k: v for k, v in r.items() if k != "member_number"})
+                # Validate fee_amount is not negative (import bypasses UI validation)
+                if m.fee_amount is not None and float(m.fee_amount) < 0:
+                    raise ValidationError(
+                        f"Negativer Mitgliedsbeitrag nicht erlaubt: {m.fee_amount}")
                 s.add(m)
                 s.flush()
                 created += 1

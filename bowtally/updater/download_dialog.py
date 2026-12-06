@@ -51,7 +51,12 @@ class DownloadDialog(QDialog):
     def __init__(self, info, parent=None):
         super().__init__(parent)
         self.info = info
-        self.dest = Path(tempfile.gettempdir()) / f"BowTally-setup-{info.version}.exe"
+        # Use a unique temp file path to prevent TOCTOU race condition
+        # (predictable path based on version allows local processes to swap the file
+        # between hash check and elevated execution)
+        fd, dest_str = tempfile.mkstemp(suffix=".exe", prefix=f"BowTally-setup-{info.version}-")
+        os.close(fd)
+        self.dest = Path(dest_str)
         self._thread = None
         self._worker = None
 

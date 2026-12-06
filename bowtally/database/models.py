@@ -3,6 +3,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (JSON, Boolean, CheckConstraint, Column, Date, DateTime, Float,
+                         Numeric,
                         ForeignKey, Index, Integer, Numeric, String, Table, Text,
                         UniqueConstraint)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -276,7 +277,7 @@ class EntryFee(Base):
     tournament_id: Mapped[int | None] = mapped_column(
         ForeignKey("tournaments.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    amount: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
@@ -306,7 +307,7 @@ class TournamentParticipant(Base):
     registration_status: Mapped[str] = mapped_column(Text, default="registered")
     payment_status: Mapped[str] = mapped_column(Text, default="unpaid")
     entry_fee_id: Mapped[int | None] = mapped_column(ForeignKey("entry_fees.id"))
-    fee_amount_paid: Mapped[float | None] = mapped_column(Float)
+    fee_amount_paid: Mapped[float | None] = mapped_column(Numeric(8, 2))
     payment_date: Mapped[date | None] = mapped_column(Date)
     payment_notes: Mapped[str | None] = mapped_column(Text)
     registration_date: Mapped[date | None] = mapped_column(Date, default=date.today)
@@ -576,7 +577,7 @@ class Prize(Base):
     rank: Mapped[int] = mapped_column(Integer, nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    value: Mapped[float | None] = mapped_column(Float)
+    value: Mapped[float | None] = mapped_column(Numeric(8, 2))
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
     bow_class: Mapped["BowClass | None"] = relationship()
@@ -659,7 +660,7 @@ class InventoryItem(Base):
     category_id: Mapped[int | None] = mapped_column(ForeignKey("inventory_categories.id"))
     size: Mapped[str | None] = mapped_column(Text)
     shop_url: Mapped[str | None] = mapped_column(Text)
-    unit_price: Mapped[float] = mapped_column(Float, nullable=False, default=0, server_default="0")
+    unit_price: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False, default=0, server_default="0")
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     use_in_course: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False,
                                                 server_default="0")
@@ -692,7 +693,7 @@ class InventoryRepair(Base):
     item_id: Mapped[int] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"))
     date: Mapped[date] = mapped_column(Date, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    cost: Mapped[float] = mapped_column(Float, nullable=False)
+    cost: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False)
     performed_by: Mapped[str | None] = mapped_column(Text)
     invoice_file_id: Mapped[int | None] = mapped_column(
         ForeignKey("inventory_files.id", ondelete="SET NULL"))
@@ -710,7 +711,7 @@ class CourseItem(Base):
         ForeignKey("inventory_items.id", ondelete="SET NULL"))
     name: Mapped[str] = mapped_column(Text, nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
-    unit_price: Mapped[float] = mapped_column(Float, nullable=False, default=0, server_default="0")
+    unit_price: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False, default=0, server_default="0")
     is_one_off: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False,
                                              server_default="0")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)

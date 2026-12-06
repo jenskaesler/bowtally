@@ -15,18 +15,28 @@ _MARKERS = re.compile(r"\*\*|\*|__|^- |^\d+\. ", re.M)   # text that carries mar
 
 
 def _cell(value):
-    """Text without the markup markers: CSV and ODS cells carry plain text."""
+    """Text without the markup markers: CSV and ODS cells carry plain text.
+    Protects against formula injection by prefixing strings that start with
+    =, +, -, @ with a single quote (Excel/Calc treats as literal text)."""
     if isinstance(value, date):
         return value.strftime("%d.%m.%Y")
     if isinstance(value, str) and _MARKERS.search(value):
-        return markup.to_plain(value)
+        value = markup.to_plain(value)
+    if isinstance(value, str) and value and value[0] in "=+-@":
+        value = "'" + value
     return "" if value is None else value
 
 
 def _rich_cell(value):
-    """Excel cell; formatted text (markup) becomes rich text with bold / italic / underline runs."""
-    if not (isinstance(value, str) and _MARKERS.search(value)):
+    """Excel cell; formatted text (markup) becomes rich text with bold / italic / underline runs.
+    Protects against formula injection by prefixing strings that start with
+    =, +, -, @ with a single quote (Excel treats as literal text)."""
+    if not isinstance(value, str):
         return _cell(value)
+    if _MARKERS.search(value):
+        value = markup.to_plain(value)
+    if value and value[0] in "=+-@":
+        value = "'" + value
     from openpyxl.cell.rich_text import CellRichText, TextBlock
     from openpyxl.cell.text import InlineFont
     runs = []
