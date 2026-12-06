@@ -404,12 +404,18 @@ class SettingsDialog(QDialog):
             values = self._colors()
         except ValidationError:
             values = {}
-        values.update({k: self._value_of(w) for k, w in self.value_widgets.items()})
+        # Vereinsvorstand-Picker (QComboBox mit Qt-Property "_board_role") gehören in
+        # club_profile, nicht in app_settings: hasattr() findet eine per setProperty()
+        # gesetzte Qt-Property nie (das ist kein Python-Attribut), die Bedingung griff
+        # also nie und die Picker landeten fälschlich als Rohwert in "values". Deshalb
+        # hier ausschließen und weiter unten korrekt über .property() nach "club" leiten.
+        values.update({k: self._value_of(w) for k, w in self.value_widgets.items()
+                      if not (isinstance(w, QComboBox) and w.property("_board_role"))})
         club = {k: (e.toPlainText() if isinstance(e, (QPlainTextEdit, MarkdownEdit)) else e.text()).strip()
                 for k, e in self.club_edits.items()
                 if not isinstance(e, QComboBox)}
         for k, w in self.value_widgets.items():
-            if isinstance(w, QComboBox) and hasattr(w, "_board_role"):
+            if isinstance(w, QComboBox) and w.property("_board_role"):
                 club[k] = w.currentData()   # member_id (int) or None
         club["logo_path"] = self._logo_path
         return {"values": values, "club": club, "nav": self._nav_order_json(),
@@ -634,31 +640,41 @@ class SettingsDialog(QDialog):
             email_edit.setPlaceholderText("E-Mail")
             self.club_edits[f"{role_key}_email"] = email_edit
 
-            def _fill_from_member(member_id):
-                from bowtally.database.engine import session_scope
-                from bowtally.database.models import Member
-                with session_scope() as s:
-                    m = s.get(Member, member_id)
-                    if m:
-                        fname_edit.setText(m.first_name or "")
-                        lname_edit.setText(m.last_name or "")
-                        phone_edit.setText(m.phone or "")
-                        email_edit.setText(m.email or "")
-                    else:
-                        fname_edit.clear(); lname_edit.clear()
-                        phone_edit.clear(); email_edit.clear()
+            # _fill_from_member selbst ist (wie die darunterliegenden Textfelder) eine
+            # Closure über die Loop-Variablen: eine Funktion, die bei jeder Iteration neu
+            # zugewiesen wird, zeigt zur Laufzeit (also beim späteren Klick) immer auf die
+            # ZULETZT erzeugte Version. Daher Fabrikfunktion, die die Felder dieser Iteration
+            # fest einfängt (vgl. _make_fill_handler unten) – sonst landen alle Picker-Werte
+            # in den Feldern der letzten Rolle (Bogenreferent).
+            def _make_fill_from_member(fn, ln, ph, em):
+                def _fill(member_id):
+                    from bowtally.database.engine import session_scope
+                    from bowtally.database.models import Member
+                    with session_scope() as s:
+                        m = s.get(Member, member_id)
+                        if m:
+                            fn.setText(m.first_name or "")
+                            ln.setText(m.last_name or "")
+                            ph.setText(m.phone or "")
+                            em.setText(m.email or "")
+                        else:
+                            fn.clear(); ln.clear()
+                            ph.clear(); em.clear()
+                return _fill
 
+            fill_from_member = _make_fill_from_member(fname_edit, lname_edit, phone_edit, email_edit)
             if current_member_id:
-                _fill_from_member(current_member_id)
+                fill_from_member(current_member_id)
 
             # Bei Auswahl im Picker: Textfelder aus dem Mitglied befüllen
             # Capture current iteration's variables to avoid closure bug
-            def _make_fill_handler(cb, fn, ln, ph, em):
-                return lambda _=0: _fill_from_member(cb.currentData()) if cb.currentData() else (
+            def _make_fill_handler(cb, fill, fn, ln, ph, em):
+                return lambda _=0: fill(cb.currentData()) if cb.currentData() else (
                     fn.clear(), ln.clear(), ph.clear(), em.clear()
                 )
             member_combo.currentIndexChanged.connect(
-                _make_fill_handler(member_combo, fname_edit, lname_edit, phone_edit, email_edit)
+                _make_fill_handler(member_combo, fill_from_member,
+                                   fname_edit, lname_edit, phone_edit, email_edit)
             )
             self.value_widgets[f"{role_key}_member_id"] = member_combo
             self.club_edits[f"{role_key}_email"] = email_edit
