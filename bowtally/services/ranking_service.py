@@ -85,17 +85,18 @@ def compute_ranking(tournament_id: int, mode: str | None = None, overall: bool =
                 continue
             sc = scores.get((p.id, 0, 0, 1))
             total = sc.points if sc else 0
-            # Populate shot_points for top_hits_first tie-break in total_only mode
-            shots = []
-            if sc and sc.shots:
-                shots = [s.points for s in sc.shots]
+            # shortcut: shot_points stays empty here (and in per_round below) because this
+            # mode only stores one aggregate total per participant/round, not individual
+            # shot values - there is no per-shot zone data to count "top hits" from, so
+            # top_hits_first has no effect for rules used with total_only/per_round. Only
+            # per_target mode (below) records individual shots and can support it.
             row = RankRow(participant_id=p.id, start_number=p.start_number,
                           name=f"{p.archer.last_name}, {p.archer.first_name}",
                           club=p.archer.club or "", bow_class_id=p.bow_class_id,
                           bow_class=p.bow_class.name if p.bow_class else "-",
                           target_totals=[], total=total,
                           specials=dict(sc.specials or {}) if sc else {}, shoot_off=shoot_off(p),
-                          shoot_off_entered=p.shoot_off_points, shot_points=shots)
+                          shoot_off_entered=p.shoot_off_points)
             by_class.setdefault(OVERALL if overall else p.bow_class_id, []).append(row)
 
     elif scoring_mode == "per_round":
@@ -107,7 +108,6 @@ def compute_ranking(tournament_id: int, mode: str | None = None, overall: bool =
             rtotals = []
             grand = 0
             spec_total: dict[str, int] = {}
-            shots = []
             for rn in round_numbers:
                 sc = scores.get((p.id, rn, 0, 1))
                 pts = sc.points if sc else None
@@ -115,15 +115,13 @@ def compute_ranking(tournament_id: int, mode: str | None = None, overall: bool =
                 grand += pts or 0
                 for k, v in (sc.specials or {}).items() if sc else ():
                     spec_total[k] = spec_total.get(k, 0) + v
-                if sc and sc.shots:
-                    shots.extend(s.points for s in sc.shots)
             row = RankRow(participant_id=p.id, start_number=p.start_number,
                           name=f"{p.archer.last_name}, {p.archer.first_name}",
                           club=p.archer.club or "", bow_class_id=p.bow_class_id,
                           bow_class=p.bow_class.name if p.bow_class else "-",
                           target_totals=[], round_totals=rtotals, total=grand,
                           specials=spec_total, shoot_off=shoot_off(p),
-                          shoot_off_entered=p.shoot_off_points, shot_points=shots)
+                          shoot_off_entered=p.shoot_off_points)
             by_class.setdefault(OVERALL if overall else p.bow_class_id, []).append(row)
 
     else:  # per_target (single or multi-round)

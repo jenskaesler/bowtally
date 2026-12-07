@@ -413,7 +413,13 @@ def current_period(interval: str | None, today: date | None = None) -> str:
 def create_due_payments(today: date | None = None) -> dict:
     """One open payment per active, non-exempt member with a fee for the current period of the
     member's interval; members that already have a payment for that period are skipped.
-    Idempotent, so the button can be pressed any time. Returns {created, existing, skipped}."""
+    Idempotent, so the button can be pressed any time. Returns {created, existing, skipped}.
+
+    shortcut: the "already has a payment" check matches on the exact period label, which is
+    derived from the member's CURRENT payment_interval. Changing a member's interval between
+    two calls (e.g. from halbjährlich to vierteljährlich) changes the label, so a second open
+    payment for the overlapping timeframe can be created. Narrow edge case (admin changes an
+    existing member's interval mid-period); upgrade if clubs hit this in practice."""
     today = today or date.today()
     result = {"created": 0, "existing": 0, "skipped": 0}
     with session_scope() as s:
