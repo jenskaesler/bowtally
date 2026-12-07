@@ -226,6 +226,11 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
   WhatsApp Desktop dem Linktyp `whatsapp` zugeordnet war: Windows 11 speichert die Wahl nicht mehr
   im klassischen Registry-Schlüssel. BowTally fragt jetzt Windows direkt, welche App den Link
   öffnet.
+- **☑️ Multi-Select für Disziplinen/Sportgerät repariert** — Die Mehrfachauswahl zeigte die
+  gewählten Werte im Feld nicht an, Änderungen lösten kein Speichern aus und wurden nicht
+  gespeichert. Ursache: Das benutzerdefinierte Widget fehlte das `valueChanged`-Signal, und das
+  Formular erkannte Änderungen nicht. Behoben durch eine eigene `MultiSelectCombo`-Klasse mit
+  `valueChanged`-Signal sowie Ergänzung im Form-Framework.
 - **🏆 DSQ/Withdrawn/Waitlisted werden im Ranking ignoriert** — Disqualifizierte, zurückgezogene
   und wartelistete Teilnehmer erscheinen nicht mehr im Ranking, selbst wenn sie Ergebnisse haben.
   Nur Teilnehmer mit Status *registriert*, *bestätigt*, *eingecheckt* oder *DNF* werden gewertet.
