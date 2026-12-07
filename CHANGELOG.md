@@ -226,6 +226,37 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
   WhatsApp Desktop dem Linktyp `whatsapp` zugeordnet war: Windows 11 speichert die Wahl nicht mehr
   im klassischen Registry-Schlüssel. BowTally fragt jetzt Windows direkt, welche App den Link
   öffnet.
+- **🏆 DSQ/Withdrawn/Waitlisted werden im Ranking ignoriert** — Disqualifizierte, zurückgezogene
+  und wartelistete Teilnehmer erscheinen nicht mehr im Ranking, selbst wenn sie Ergebnisse haben.
+  Nur Teilnehmer mit Status *registriert*, *bestätigt*, *eingecheckt* oder *DNF* werden gewertet.
+- **🎯 top_hits_first Tie-Break nur in per_target-Modus** — Die Einstellung „Top-Hits zuerst“
+  wirkt jetzt nur noch im per_target-Modus, da dort einzelne Schüsse mit Zoneninformation
+  gespeichert werden. In total_only- und per_round-Modus werden nur aggregierte Punkte
+  gespeichert, daher hat die Einstellung dort keine Auswirkung (Shortcut).
+- **💉 Formula Injection in CSV/XLSX/ODS-Export verhindert** — Felder, die mit `=`, `+`, `-` oder `@`
+  beginnen, werden beim Export mit einem vorangestellten `'` geschützt, damit Excel/LibreOffice
+  sie nicht als Formeln ausführt.
+- **💰 Geldwerte als Decimal statt Float** — Alle Geldfelder (Beiträge, Gebühren, Preise, Preise,
+  Reparaturkosten) verwenden jetzt `Numeric(8,2)` statt Float, um Rundungsfehler bei Summen
+  (z. B. in Abschlussberichten) zu vermeiden.
+- **📥 Import prüft Mitgliedsbeitrag auf Negativwerte** — Ein Import (CSV/Excel) mit negativem
+  Beitrag wird nun abgelehnt statt stillschweigend akzeptiert.
+- **🔐 Updater: TOCTOU-Lücke geschlossen** — Der Installer wird nun in eine zufällige, pro
+  Download eindeutige Temp-Datei geschrieben (`tempfile.mkstemp`), bevor die Prüfsumme geprüft
+  und der Installer mit UAC-Rechten gestartet wird. Das verhindert einen Race-Condition-Angriff
+  durch lokale Prozesse.
+- **🔐 Backup-Passwort wird beim Öffnen der Einstellungen geladen** — Das Passwort wird aus dem
+  Keyring (oder Base64-Fallback) vorgeladen und bleibt erhalten; leeres Passwort führt nicht
+  mehr zu Fehlern beim Backup-Erstellen.
+- **🧹 Cleanup-Retry-Logik im Updater repariert** — Die temporäre Installer-Datei wird nicht
+  mehr sofort gelöscht, falls der Löschversuch fehlschlägt; der Retry-Marker bleibt für den
+  nächsten App-Start erhalten. Zudem blockiert der Cleanup nicht mehr 2 Sekunden den GUI-Thread
+  (`QTimer.singleShot` statt `time.sleep`).
+- **📝 create_due_payments() dokumentiert Intervall-Wechsel-Duplikate** — Ein Wechsel der
+  Zahlungsintervalls eines Mitglieds zwischen zwei Aufrufen kann eine zweite offene Zahlung
+  erzeugen, da die Perioden-Bezeichnung (Jahr/Halbjahr/Quartal/Monat) wechselt.
+- **🗑️ Aufräumarbeiten** — Verwaiste Migrations-Datei im Repo-Root gelöscht; verirrte
+  Log-Dateien entfernt.
 
 ### Geändert
 
