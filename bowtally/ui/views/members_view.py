@@ -145,9 +145,10 @@ def _choice_combo(choices: list[str], editable: bool = True) -> QComboBox:
 
 def _multi_choice_combo(choices: list[str]) -> QComboBox:
     """Combo with checkable items for multi-selection. Stores as comma-separated string.
-    Uses editable combo with read-only line edit to properly display selected values."""
-    from PySide6.QtCore import Qt
+    Uses QTreeView for the popup to properly display checkboxes."""
+    from PySide6.QtCore import Qt, Signal
     from PySide6.QtGui import QStandardItemModel, QStandardItem
+    from PySide6.QtWidgets import QTreeView
 
     class MultiSelectCombo(QComboBox):
         valueChanged = Signal(str)
@@ -159,6 +160,15 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
             self.lineEdit().setPlaceholderText("Bitte wählen…")
             self._model = QStandardItemModel()
             self.setModel(self._model)
+
+            # Use QTreeView for popup to properly show checkboxes
+            tree_view = QTreeView()
+            tree_view.setHeaderHidden(True)
+            tree_view.setRootIsDecorated(False)
+            tree_view.setItemsExpandable(False)
+            tree_view.setIndentation(0)
+            tree_view.setUniformRowHeights(True)
+            self.setView(tree_view)
 
             # Add items with checkboxes
             for choice in choices:
