@@ -100,6 +100,10 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
   vielen geöffneten und geschlossenen Ergebnislisten konnte das beim nächsten Farbwechsel
   abstürzen. Behoben, zusammen mit den neuen Tab-Symbolen auf dieselbe, bereits im Rest der App
   verwendete Art angebunden.
+- **☑️ Multi-Select für Disziplinen/Sportgerät: Checkboxen im Dropdown sichtbar** — Die
+  Mehrfachauswahl zeigte die Checkboxen im Dropdown nicht an, weil QComboBox das Standard-
+  QListView nutzt, das keine Checkboxen rendert. Behoben durch QTreeView als Popup-View
+  (setView(QTreeView)).
 - **⚙️ Installer führte die Datenbank-Migration nicht aus** — Der Installer ermittelte den Pfad
   zur Nutzer-Datenbank falsch (ungültiger NSIS-Befehl) und übergab ihn nicht an den
   Migrationslauf; nach einem Update fehlten neue Spalten (z. B. *Mitgliedsart* im Vereinsprofil)
