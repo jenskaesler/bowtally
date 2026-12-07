@@ -34,6 +34,12 @@ class PageHeader(QWidget):
         self.title_row.insertWidget(self.title_row.count() - 1, widget, 0,
                                     Qt.AlignmentFlag.AlignVCenter)
 
+    def add_below_subtitle(self, widget: QWidget) -> None:
+        """Element below the subtitle (in the left column)."""
+        # Find the col layout (second item in the main layout)
+        col = self.layout().itemAt(0).layout()
+        col.insertWidget(col.count() - 1, widget)
+
     def set_subtitle(self, text: str) -> None:
         self.subtitle.setText(text)
 

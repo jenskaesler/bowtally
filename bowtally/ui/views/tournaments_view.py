@@ -71,8 +71,8 @@ class TournamentList(ListView):
         self._show_closed.toggled.connect(self.refresh)
         self._show_closed.toggled.connect(
             lambda v: QSettings("BowTally", "BowTally").setValue("tournaments/show_closed", v))
-        # Add checkbox to header (top left, next to title)
-        self.header.add_title_widget(self._show_closed)
+        # Add checkbox below subtitle (left side)
+        self.header.add_below_subtitle(self._show_closed)
         self.header.add(button("Neues Turnier", self.new_item, "primary",
                                "Neues Turnier mit dem Assistenten anlegen (Strg+N)"))
         self.table.activated.connect(self.openRequested.emit)
