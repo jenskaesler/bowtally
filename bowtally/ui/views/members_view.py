@@ -3,7 +3,7 @@
 helper history, notes and files."""
 from datetime import date
 
-from PySide6.QtCore import QSettings, QSize, Qt
+from PySide6.QtCore import QSettings, QSize, Qt, Signal
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox,
                                QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QTabWidget, QTableWidget,
@@ -149,86 +149,96 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QStandardItemModel, QStandardItem
 
-    combo = QComboBox()
+    class MultiSelectCombo(QComboBox):
+        valueChanged = Signal(str)
+
+        def __init__(self, choices, parent=None):
+            super().__init__(parent)
+            self.setEditable(True)
+            self.lineEdit().setReadOnly(True)
+            self.lineEdit().setPlaceholderText("Bitte wählen…")
+            self._model = QStandardItemModel()
+            self.setModel(self._model)
+
+            # Add items with checkboxes
+            for choice in choices:
+                item = QStandardItem(choice)
+                item.setCheckable(True)
+                item.setCheckState(Qt.CheckState.Unchecked)
+                self._model.appendRow(item)
+
+            # Add "Alles abwählen" and "Alle auswählen" items
+            sep = QStandardItem()
+            sep.setFlags(Qt.ItemFlag.NoItemFlags)
+            self._model.appendRow(sep)
+
+            clear_item = QStandardItem("Alles abwählen")
+            clear_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+            clear_item.setData("__clear_all__", Qt.ItemDataRole.UserRole)
+            self._model.appendRow(clear_item)
+
+            select_all_item = QStandardItem("Alle auswählen")
+            select_all_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+            select_all_item.setData("__select_all__", Qt.ItemDataRole.UserRole)
+            self._model.appendRow(select_all_item)
+
+            self._model.itemChanged.connect(self._on_item_changed)
+
+        def _on_item_changed(self, item):
+            if item.data(Qt.ItemDataRole.UserRole) == "__clear_all__":
+                if item.checkState() == Qt.CheckState.Checked:
+                    for row in range(self._model.rowCount()):
+                        m = self._model.item(row)
+                        if m and m.isCheckable():
+                            m.setCheckState(Qt.CheckState.Unchecked)
+                item.setCheckState(Qt.CheckState.Unchecked)
+            elif item.data(Qt.ItemDataRole.UserRole) == "__select_all__":
+                if item.checkState() == Qt.CheckState.Checked:
+                    for row in range(self._model.rowCount()):
+                        m = self._model.item(row)
+                        if m and m.isCheckable():
+                            m.setCheckState(Qt.CheckState.Checked)
+                item.setCheckState(Qt.CheckState.Unchecked)
+            else:
+                self._update_display()
+                self.valueChanged.emit(self.current_data())
+
+        def _update_display(self):
+            checked = []
+            for row in range(self._model.rowCount()):
+                m = self._model.item(row)
+                if m and m.isCheckable() and m.checkState() == Qt.CheckState.Checked:
+                    checked.append(m.text())
+            self.lineEdit().setText(", ".join(checked) if checked else "")
+
+        def current_data(self) -> str:
+            return ", ".join([
+                self._model.item(row).text()
+                for row in range(self._model.rowCount())
+                if self._model.item(row) and self._model.item(row).isCheckable()
+                and self._model.item(row).checkState() == Qt.CheckState.Checked
+            ])
+
+        def set_current_data(self, value: str):
+            if not value:
+                for row in range(self._model.rowCount()):
+                    m = self._model.item(row)
+                    if m and m.isCheckable():
+                        m.setCheckState(Qt.CheckState.Unchecked)
+                self.lineEdit().clear()
+                return
+            vals = [v.strip() for v in value.split(",") if v.strip()]
+            for row in range(self._model.rowCount()):
+                m = self._model.item(row)
+                if m and m.isCheckable() and m.text() in vals:
+                    m.setCheckState(Qt.CheckState.Checked)
+            self.lineEdit().setText(value)
+            self.valueChanged.emit(self.current_data())
+
+    combo = MultiSelectCombo(choices)
     combo.setEditable(True)
     combo.lineEdit().setReadOnly(True)
     combo.lineEdit().setPlaceholderText("Bitte wählen…")
-    model = QStandardItemModel()
-    combo.setModel(model)
-
-    # Add items with checkboxes
-    for choice in choices:
-        item = QStandardItem(choice)
-        item.setCheckable(True)
-        item.setCheckState(Qt.CheckState.Unchecked)
-        model.appendRow(item)
-
-    # Add "Alles abwählen" and "Alle auswählen" items
-    sep = QStandardItem()
-    sep.setFlags(Qt.ItemFlag.NoItemFlags)
-    model.appendRow(sep)
-
-    clear_item = QStandardItem("Alles abwählen")
-    clear_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-    clear_item.setData("__clear_all__", Qt.ItemDataRole.UserRole)
-    model.appendRow(clear_item)
-
-    select_all_item = QStandardItem("Alle auswählen")
-    select_all_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-    select_all_item.setData("__select_all__", Qt.ItemDataRole.UserRole)
-    model.appendRow(select_all_item)
-
-    # Handle check state changes
-    def _on_item_changed(item):
-        if item.data(Qt.ItemDataRole.UserRole) == "__clear_all__":
-            if item.checkState() == Qt.CheckState.Checked:
-                for row in range(model.rowCount()):
-                    m = model.item(row)
-                    if m and m.isCheckable():
-                        m.setCheckState(Qt.CheckState.Unchecked)
-                item.setCheckState(Qt.CheckState.Unchecked)
-        elif item.data(Qt.ItemDataRole.UserRole) == "__select_all__":
-            if item.checkState() == Qt.CheckState.Checked:
-                for row in range(model.rowCount()):
-                    m = model.item(row)
-                    if m and m.isCheckable():
-                        m.setCheckState(Qt.CheckState.Checked)
-                item.setCheckState(Qt.CheckState.Unchecked)
-        else:
-            # Update display text in line edit
-            checked = []
-            for row in range(model.rowCount()):
-                m = model.item(row)
-                if m and m.isCheckable() and m.checkState() == Qt.CheckState.Checked:
-                    checked.append(m.text())
-            combo.lineEdit().setText(", ".join(checked) if checked else "")
-
-    model.itemChanged.connect(_on_item_changed)
-
-    # Store current checked values
-    combo.current_data = lambda: ", ".join([
-        model.item(row).text()
-        for row in range(model.rowCount())
-        if model.item(row) and model.item(row).isCheckable()
-        and model.item(row).checkState() == Qt.CheckState.Checked
-    ])
-
-    def set_current_data(value: str):
-        if not value:
-            for row in range(model.rowCount()):
-                m = model.item(row)
-                if m and m.isCheckable():
-                    m.setCheckState(Qt.CheckState.Unchecked)
-            combo.lineEdit().clear()
-            return
-        vals = [v.strip() for v in value.split(",") if v.strip()]
-        for row in range(model.rowCount()):
-            m = model.item(row)
-            if m and m.isCheckable() and m.text() in vals:
-                m.setCheckState(Qt.CheckState.Checked)
-        combo.lineEdit().setText(value)
-
-    combo.set_current_data = set_current_data
     return combo
 
 

@@ -457,7 +457,7 @@ def write_value(w: QWidget, value) -> None:
 
 def _change_signal(w: QWidget):
     for name in ("changed", "textChanged", "currentTextChanged", "toggled", "valueChanged",
-                 "timeChanged", "dateChanged"):
+                 "timeChanged", "dateChanged", "valueChanged"):
         if hasattr(w, name):
             return getattr(w, name)
     return None
