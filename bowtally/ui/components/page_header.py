@@ -9,6 +9,7 @@ class PageHeader(QWidget):
         super().__init__(parent)
         self.title = QLabel(title, objectName="pageTitle")
         self.subtitle = QLabel(subtitle, objectName="pageSubtitle")
+        self.subtitle.setVisible(bool(subtitle))
         self.title_row = QHBoxLayout()
         self.title_row.setSpacing(12)
         self.title_row.addWidget(self.title)
@@ -17,6 +18,7 @@ class PageHeader(QWidget):
         col.setSpacing(0)
         col.addLayout(self.title_row)
         col.addWidget(self.subtitle)
+        col.setSpacing(4)  # consistent spacing between subtitle and any widget added below
         self.actions = QHBoxLayout()
         self.actions.setSpacing(8)
         lay = QHBoxLayout(self)
