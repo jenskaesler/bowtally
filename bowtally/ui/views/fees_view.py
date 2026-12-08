@@ -40,10 +40,11 @@ class FeeDialog(QDialog):
     _default_size = (480, 400)
 
     def __init__(self, tournament_id: int, fee=None, parent=None):
+        super().__init__(parent)
         self._fee = fee
         self._tournament_id = tournament_id
         title = "Neue Startgebühr" if fee is None else f"Gebühr bearbeiten: {fee.name}"
-        super().__init__(title, parent=parent)
+        self.setWindowTitle(title)
         if fee:
             self.form.set_values({"name": fee.name, "amount": fee.amount,
                                   "description": fee.description or ""})
