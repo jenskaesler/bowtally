@@ -200,8 +200,15 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
             self._model.itemChanged.connect(self._on_item_changed)
 
         def eventFilter(self, obj, event):
-            if obj is self.view().viewport() and event.type() in (
-                    QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick):
+            if obj is not self.view().viewport():
+                return super().eventFilter(obj, event)
+            et = event.type()
+            if et == QEvent.Type.MouseButtonPress:
+                # Qt's own view wires "pressed" straight to hidePopup(); swallowing the
+                # press (not just the later release) stops that signal from ever firing,
+                # which is what caused the popup to flicker/half-close on every click.
+                return True
+            if et in (QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick):
                 index = self.view().indexAt(event.pos())
                 if index.isValid():
                     self._activate(self._model.itemFromIndex(index))
@@ -235,7 +242,10 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
             checked = [self._model.item(row).text() for row in range(self._model.rowCount())
                       if self._model.item(row) and self._model.item(row).isCheckable()
                       and self._model.item(row).checkState() == Qt.CheckState.Checked]
-            self.lineEdit().setText(", ".join(checked))
+            text = ", ".join(checked)
+            self.lineEdit().setText(text)
+            self.lineEdit().setCursorPosition(0)   # show the start, not the (scrolled-to) end
+            self.lineEdit().setToolTip(text)        # full list on hover if it doesn't all fit
 
         def current_data(self) -> str:
             return ", ".join([
