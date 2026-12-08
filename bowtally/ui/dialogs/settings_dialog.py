@@ -217,8 +217,11 @@ class SettingsDialog(QDialog):
         return box
 
     def _form(self, parent=None) -> QFormLayout:
-        """QFormLayout mit einheitlichen Spacings und Label-Breite."""
-        lay = QFormLayout(parent)
+        """QFormLayout mit einheitlichen Spacings und Label-Breite.
+        WICHTIG: Layout explizit auf Parent setzen, damit es in QGroupBox sichtbar ist."""
+        lay = QFormLayout()
+        if parent is not None:
+            parent.setLayout(lay)
         lay.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         lay.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         lay.setHorizontalSpacing(FORM_H_SPACING)
