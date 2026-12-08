@@ -147,14 +147,12 @@ class HelpersView(ListView):
         self._empty = empty
         self._locked = False
 
-        # header: search (left), burger menu with export/print/pick/new (right)
         self.header.add(self.search)
+        self.header.add(button("Neuer Helfer", self.new_item, "primary", NEW_TIP))
+        self.header.add(button("Aus Mitgliederkartei", self._pick_from_members, tooltip=PICK_TIP))
         self.header.add(burger_button("Aktionen", menu=menu(self, [
             ("Exportieren", lambda: self._export_sheets(False), True),
             ("Helferliste drucken", self._print_list, True),
-            None,
-            ("Aus Mitgliederkartei", self._pick_from_members, True),
-            ("Neuer Helfer", self.new_item, True),
         ])))
         self.btn_pick = button("Aus Mitgliederkartei", self._pick_from_members, tooltip=PICK_TIP)
         self.btn_new = button("Neuer Helfer", self.new_item, "primary", NEW_TIP)

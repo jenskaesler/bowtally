@@ -398,9 +398,9 @@ class ParticipantsView(QWidget):
         bar.addWidget(self.capacity)
         bar.addStretch(1)
         bar.addWidget(self.search)
-        bar.addWidget(self.btn_more)
-        bar.addWidget(self.btn_new)
         bar.addWidget(self.btn_add)
+        bar.addWidget(self.btn_new)
+        bar.addWidget(self.btn_more)
 
         empty = EmptyState("users", "Noch keine Teilnehmer",
                            "Weise Schützen aus den Stammdaten zu oder importiere eine "

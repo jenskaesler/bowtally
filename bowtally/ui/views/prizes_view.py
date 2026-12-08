@@ -88,15 +88,11 @@ class PrizesView(ListView):
         self._btn_new = button("Neuer Preis", self.new_item, "primary",
                                "Neuen Preis anlegen (Strg+N)")
         self.header.add(self.search)
+        self.header.add(button("Neuer Preis", self.new_item, "primary",
+                               "Neuen Preis anlegen (Strg+N)"))
         self.header.add(burger_button("Aktionen", menu=menu(self, [
             ("Exportieren", lambda: self._export_sheets(False), True),
-            ("Neuer Preis", self.new_item, True),
         ])))
-        # Add icons: the menu() function uses _CONTEXT_ICONS mapping
-        # "Exportieren" -> "file" icon, "Neuer Preis" -> "plus" icon
-        self._btn_new = button("Neuer Preis", self.new_item, "primary",
-                               "Neuen Preis anlegen (Strg+N)")
-        self.table.activated.connect(self.edit_item)
         self._prizes = {}
 
     def set_tournament(self, _t):

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Entry fees of the active tournament: drawer CRUD, delete protection, load templates."""
-from PySide6.QtWidgets import QLineEdit, QPlainTextEdit
+"""Entry fees of the active tournament: dialog CRUD, delete protection, load templates."""
+from PySide6.QtWidgets import QDialog, QLineEdit, QPlainTextEdit, QVBoxLayout
 
 from bowtally.services import tournament_service as ts
-from bowtally.ui import button, show_error
+from bowtally.ui import button, busy, show_error, theme
 from bowtally.ui.components.action_bar import Action
 from bowtally.ui.components.confirm_dialog import ConfirmDialog
 from bowtally.ui.components.data_table import Cell
@@ -35,18 +35,53 @@ class AmountField(CurrencyField):
         super().__init__(allow_empty=False)
 
 
-class FeesView(ListView):
-    def __init__(self, parent=None):
-        self.form = Form()
+class FeeDialog(QDialog):
+    """Add / edit one entry fee."""
+    _default_size = (480, 400)
+
+    def __init__(self, tournament_id: int, fee=None, parent=None):
+        self._fee = fee
+        self._tournament_id = tournament_id
+        title = "Neue Startgebühr" if fee is None else f"Gebühr bearbeiten: {fee.name}"
+        super().__init__(title, parent=parent)
+        if fee:
+            self.form.set_values({"name": fee.name, "amount": fee.amount,
+                                  "description": fee.description or ""})
+        self._editing_id = fee.id if fee else None
+        self._baseline = self.form.snapshot()
+
+    def _setup_form(self):
         self.form.add("name", "Bezeichnung", QLineEdit(), required=True)
-        self.form.add("amount", "Betrag", AmountField(), required=True)
+        self.form.add("amount", "Betrag", CurrencyField(allow_empty=False), required=True)
         desc = QPlainTextEdit()
         desc.setFixedHeight(70)
         self.form.add("description", "Beschreibung", desc)
+
+    def _do_save(self) -> bool:
+        vals = self.form.values()
+        data = {
+            "name": vals["name"],
+            "amount": float(vals["amount"]),
+            "description": vals["description"] or "",
+        }
+        try:
+            with busy():
+                fee = ts.save_fee(self._tournament_id, data, self._editing_id)
+        except Exception as exc:
+            from bowtally.ui import show_error
+            show_error(self, exc, "Startgebühr konnte nicht gespeichert werden")
+            return False
+        self._fee = fee
+        return True
+
+
+class FeesView(ListView):
+    def __init__(self, parent=None):
         empty = EmptyState("file", "Keine Startgebühren",
                            "Lege Startgebühren an oder übernimm die Vorlagen.",
                            "Vorlagen laden")
-        super().__init__("Startgebühren", HEADERS, empty, self.form, "Bezeichnung …")
+        super().__init__("Startgebühren", HEADERS, empty,
+                         search_placeholder="Bezeichnung …")
         empty.actionTriggered.connect(self.load_templates)
         self.btn_templates = button("Vorlagen laden", self.load_templates,
                                     tooltip="Standard-Gebühren (Einstellungsvorlagen) kopieren")
@@ -71,10 +106,10 @@ class FeesView(ListView):
         self._usage = ts.fee_usage(t.id)
         self.table.set_rows([[f.name, Cell(f.amount, text=money(f.amount)),
                               self._usage.get(f.id, 0), f.description] for f in fees],
-                            [f.id for f in fees])
+                          [f.id for f in fees])
         locked, _hint = _locked(t)
-        for b in (self.btn_new, self.btn_templates):
-            b.setEnabled(not locked)
+        self.btn_new.setEnabled(not locked)
+        self.btn_templates = self.btn_templates if hasattr(self, 'btn_templates') else None
         self.header.set_subtitle(f"{len(fees)} Gebühren · werden in der Ausschreibung und "
                                  "der Einnahmenübersicht verwendet")
         self.on_selection(self.table.selected_ids())
@@ -91,7 +126,7 @@ class FeesView(ListView):
         locked, hint = _locked(self.tournament)
         self.action_bar.set_actions(f.name, [
             Action("Bearbeiten", self.edit_item, enabled=not locked,
-                   tooltip=hint if locked else "Im Seitenpanel bearbeiten"),
+                   tooltip=hint if locked else "Im Dialog bearbeiten"),
             Action("Löschen", self.delete_item, "danger", enabled=not used and not locked,
                    tooltip=f"Löschen nicht möglich: {used} Teilnehmern zugewiesen" if used
                    else hint if locked else "Startgebühr löschen (mit Rückfrage)")])
@@ -103,35 +138,19 @@ class FeesView(ListView):
                  f"{used} Teilnehmern zugewiesen" if used else "")]
 
     def new_item(self):
-        if self.tournament is None or not self.close_drawer():
-            return
-        self._editing_id = None
-        self.form.set_values({"amount": 0})
-        self.drawer.open("Neue Startgebühr")
+        dlg = FeeDialog(tournament_id=self.tournament.id, parent=self)
+        if dlg.exec():
+            self.refresh()
+            self.table.select_ids([dlg._fee.id])
 
     def edit_item(self, *_):
         f = self._selected()
-        if f is None or not self.close_drawer():
+        if f is None:
             return
-        self._editing_id = f.id
-        self.form.set_values({"name": f.name, "amount": f.amount,
-                              "description": f.description})
-        locked, hint = _locked(self.tournament)
-        self.drawer.open(f.name, read_only=locked, read_only_hint=hint)
-
-    def save_form(self):
-        if not self.form.validate():
-            return
-        try:
-            fee = ts.save_fee(self.tournament.id, self.form.values(), self._editing_id)
-        except Exception as exc:
-            show_error(self, exc, "Startgebühr konnte nicht gespeichert werden")
-            return
-        self._editing_id = fee.id      # drawer stays open: a repeat save must update, not duplicate
-        self.drawer.mark_saved()
-        Toast.show(self, f"Startgebühr „{fee.name}“ gespeichert", Toast.SUCCESS)
-        self.refresh()
-        context.notify()
+        dlg = FeeDialog(tournament_id=self.tournament.id, fee=f, parent=self)
+        if dlg.exec():
+            self.refresh()
+            self.table.select_ids([dlg._fee.id])
 
     def delete_item(self):
         f = self._selected()
@@ -141,8 +160,10 @@ class FeesView(ListView):
         try:
             ts.delete_fee(f.id)
         except Exception as exc:
+            from bowtally.ui import show_error
             show_error(self, exc)
             return
+        from bowtally.ui.components.toast import Toast
         Toast.show(self, f"Startgebühr „{f.name}“ gelöscht", Toast.SUCCESS)
         self.refresh()
         context.notify()
@@ -155,6 +176,7 @@ class FeesView(ListView):
                 "werden zusätzlich angelegt.", "Vorlagen laden", destructive=False):
             return
         n = ts.load_fee_templates(self.tournament.id)
+        from bowtally.ui.components.toast import Toast
         Toast.show(self, f"{n} Vorlagen übernommen", Toast.SUCCESS)
         self.refresh()
         context.notify()
