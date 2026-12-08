@@ -145,8 +145,13 @@ def _choice_combo(choices: list[str], editable: bool = True) -> QComboBox:
 
 def _multi_choice_combo(choices: list[str]) -> QComboBox:
     """Combo with checkable items for multi-selection. Stores as comma-separated string.
-    Uses QTreeView for the popup to properly display checkboxes."""
-    from PySide6.QtCore import Qt, Signal
+
+    QComboBox closes its popup on every item click by default (its internal view
+    connects clicks straight to hidePopup()), which makes a checkable list look like
+    it only accepts one pick per dropdown-open. We intercept mouse releases on the
+    popup's viewport ourselves, toggle the checkbox there, and swallow the event so
+    the popup stays open for further picks."""
+    from PySide6.QtCore import QEvent, Qt, Signal
     from PySide6.QtGui import QStandardItemModel, QStandardItem
     from PySide6.QtWidgets import QTreeView
 
@@ -161,23 +166,23 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
             self._model = QStandardItemModel()
             self.setModel(self._model)
 
-            # Use QTreeView for popup to properly show checkboxes
+            # QTreeView (not the default QListView) so checkable items paint a checkbox.
             tree_view = QTreeView()
             tree_view.setHeaderHidden(True)
             tree_view.setRootIsDecorated(False)
             tree_view.setItemsExpandable(False)
             tree_view.setIndentation(0)
             tree_view.setUniformRowHeights(True)
+            tree_view.setMinimumWidth(340)
             self.setView(tree_view)
+            tree_view.viewport().installEventFilter(self)
 
-            # Add items with checkboxes
             for choice in choices:
                 item = QStandardItem(choice)
                 item.setCheckable(True)
                 item.setCheckState(Qt.CheckState.Unchecked)
                 self._model.appendRow(item)
 
-            # Add "Alles abwählen" and "Alle auswählen" items
             sep = QStandardItem()
             sep.setFlags(Qt.ItemFlag.NoItemFlags)
             self._model.appendRow(sep)
@@ -194,32 +199,43 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
 
             self._model.itemChanged.connect(self._on_item_changed)
 
-        def _on_item_changed(self, item):
-            if item.data(Qt.ItemDataRole.UserRole) == "__clear_all__":
-                if item.checkState() == Qt.CheckState.Checked:
-                    for row in range(self._model.rowCount()):
-                        m = self._model.item(row)
-                        if m and m.isCheckable():
-                            m.setCheckState(Qt.CheckState.Unchecked)
-                item.setCheckState(Qt.CheckState.Unchecked)
-            elif item.data(Qt.ItemDataRole.UserRole) == "__select_all__":
-                if item.checkState() == Qt.CheckState.Checked:
-                    for row in range(self._model.rowCount()):
-                        m = self._model.item(row)
-                        if m and m.isCheckable():
-                            m.setCheckState(Qt.CheckState.Checked)
-                item.setCheckState(Qt.CheckState.Unchecked)
-            else:
-                self._update_display()
-                self.valueChanged.emit(self.current_data())
+        def eventFilter(self, obj, event):
+            if obj is self.view().viewport() and event.type() in (
+                    QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick):
+                index = self.view().indexAt(event.pos())
+                if index.isValid():
+                    self._activate(self._model.itemFromIndex(index))
+                return True   # keep the popup open regardless of where it was clicked
+            return super().eventFilter(obj, event)
 
-        def _update_display(self):
-            checked = []
+        def _activate(self, item):
+            if item is None:
+                return
+            role = item.data(Qt.ItemDataRole.UserRole)
+            if role == "__clear_all__":
+                self._set_all(Qt.CheckState.Unchecked)
+            elif role == "__select_all__":
+                self._set_all(Qt.CheckState.Checked)
+            elif item.isCheckable():
+                item.setCheckState(Qt.CheckState.Unchecked
+                                   if item.checkState() == Qt.CheckState.Checked
+                                   else Qt.CheckState.Checked)
+
+        def _set_all(self, state):
             for row in range(self._model.rowCount()):
                 m = self._model.item(row)
-                if m and m.isCheckable() and m.checkState() == Qt.CheckState.Checked:
-                    checked.append(m.text())
-            self.lineEdit().setText(", ".join(checked) if checked else "")
+                if m and m.isCheckable():
+                    m.setCheckState(state)
+
+        def _on_item_changed(self, _item):
+            self._update_display()
+            self.valueChanged.emit(self.current_data())
+
+        def _update_display(self):
+            checked = [self._model.item(row).text() for row in range(self._model.rowCount())
+                      if self._model.item(row) and self._model.item(row).isCheckable()
+                      and self._model.item(row).checkState() == Qt.CheckState.Checked]
+            self.lineEdit().setText(", ".join(checked))
 
         def current_data(self) -> str:
             return ", ".join([
@@ -230,25 +246,18 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
             ])
 
         def set_current_data(self, value: str):
-            if not value:
-                for row in range(self._model.rowCount()):
-                    m = self._model.item(row)
-                    if m and m.isCheckable():
-                        m.setCheckState(Qt.CheckState.Unchecked)
-                self.lineEdit().clear()
-                return
-            vals = [v.strip() for v in value.split(",") if v.strip()]
+            vals = [v.strip() for v in (value or "").split(",") if v.strip()]
+            self._model.blockSignals(True)
             for row in range(self._model.rowCount()):
                 m = self._model.item(row)
-                if m and m.isCheckable() and m.text() in vals:
-                    m.setCheckState(Qt.CheckState.Checked)
-            self.lineEdit().setText(value)
-            self.valueChanged.emit(self.current_data())
+                if m and m.isCheckable():
+                    m.setCheckState(Qt.CheckState.Checked if m.text() in vals
+                                    else Qt.CheckState.Unchecked)
+            self._model.blockSignals(False)
+            self._update_display()
 
     combo = MultiSelectCombo(choices)
-    combo.setEditable(True)
-    combo.lineEdit().setReadOnly(True)
-    combo.lineEdit().setPlaceholderText("Bitte wählen…")
+    combo.setMinimumWidth(340)
     return combo
 
 
@@ -499,10 +508,12 @@ class MemberDialog(RecordDialog):
         team_edit = QLineEdit()
         disciplines_combo = _multi_choice_combo(["3D", "Feld", "Halle", "WA 720", "WA 50m", "FITA"])
         equipment_combo = _multi_choice_combo(["Recurve", "Compound", "Blankbogen", "Langbogen", "Jagdrecurve", "Traditional"])
-        disciplines_combo.setFixedWidth(300)
-        equipment_combo.setFixedWidth(300)
         sports.add("disciplines", "Disziplinen", disciplines_combo)
         sports.add("equipment", "Sportgerät", equipment_combo)
+        # Form.add() just reset these to the form's default combo width; widen them back
+        # (must happen after add(), otherwise add() overwrites it again).
+        disciplines_combo.setFixedWidth(340)
+        equipment_combo.setFixedWidth(340)
         sports.add("competition_class", "Wettkampfklasse", _choice_combo(["Herren", "Damen", "Jugend", "Junioren", "Master", "Senioren"], editable=False))
         sports.add("team", "Mannschaft", team_edit)
         sports.add("performance_level", "Leistungsniveau", _choice_combo(["Freizeit", "Landesliga", "Bundesliga", "Nationalkader", "International"], editable=True))
