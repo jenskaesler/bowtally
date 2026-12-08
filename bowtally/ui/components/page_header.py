@@ -15,10 +15,9 @@ class PageHeader(QWidget):
         self.title_row.addWidget(self.title)
         self.title_row.addStretch()
         col = QVBoxLayout()
-        col.setSpacing(0)
+        col.setSpacing(4)  # consistent spacing between ALL items in this column
         col.addLayout(self.title_row)
         col.addWidget(self.subtitle)
-        col.setSpacing(4)  # consistent spacing between subtitle and any widget added below
         self.actions = QHBoxLayout()
         self.actions.setSpacing(8)
         lay = QHBoxLayout(self)
