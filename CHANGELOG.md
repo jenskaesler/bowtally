@@ -121,6 +121,21 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 - **🐛 Vereinsvorstand: Daten landeten im falschen Feld** — Closure-Bug im Kontakte-Tab: Auswahl eines Mitglieds für einen Vorstands-Posten aktualisierte die Textfelder immer für den letzten Posten (Bogenreferent). Behoben durch Factory-Funktion, die die Iterationsvariablen einfängt.
 - **🐛 Backup-Passwort nicht persistiert** — Das Passwort-Feld war beim Dialog-Öffnen leer, obwohl ein Passwort im Keyring/Base64 gespeichert war. Jetzt wird der gespeicherte Wert beim Aufbau des Backup-Tabs vorgeladen.
 - **🐛 TypeError im Turnier-Kontextmenü** — Vergleich zwischen TournamentList und int beim Rechtsklick auf einen Turniereintrag. Behoben durch korrekte Nutzung des menu()-Helpers.
+- **🐛 TypeError bei „Neue Startgebühr“** — Der Fenstertitel wurde als Positionsargument an
+  `QDialog.__init__` übergeben, das nur ein Eltern-Widget erwartet. Titel wird jetzt per
+  `setWindowTitle()` gesetzt.
+- **🐛 Einstellungen: leeres/schwarzes Fenster** — Beim letzten Umbau landete der Teil von
+  `__init__`, der Stack, Seitenleiste und das Dialog-Layout aufbaut, versehentlich als
+  unerreichbarer Code nach einem `return` in einer doppelt definierten Hilfsmethode; der Dialog
+  setzte dadurch nie ein Layout. Code zurück in `__init__` verschoben, Duplikate entfernt.
+- **🐛 Einstellungen: NameError beim Öffnen** — `QDoubleSpinBox`, `QToolBox` und die Konstante
+  `LOGO_PREVIEW` gingen beim selben Umbau als Imports/Definition verloren. Ergänzt.
+- **🐛 Einstellungen: TypeError bei Button-Zeilen im Backup-Tab** — `setBuddy()` wurde auch für
+  Button-Zeilen (Layouts statt Widgets) aufgerufen. Wird jetzt nur noch für echte Widgets gesetzt.
+- **🐛 Einstellungen: Absturz nach WhatsApp-Status-Wechsel** — Die Verbindung auf
+  `QApplication.applicationStateChanged` (für die WhatsApp-Desktop-Zuordnung) wurde beim
+  Schließen des Dialogs nie gelöst und feuerte danach gegen ein bereits zerstörtes Label. Wird
+  jetzt beim Schließen des Dialogs getrennt.
 
 ## [2026.11.8] – 2026-11-28
 

@@ -6,11 +6,11 @@ import sys
 from PySide6.QtCore import QProcess, Qt, QSize, QTimer
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog,
-                               QFileDialog, QFormLayout, QFrame, QGridLayout,
+                               QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
                                QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QPlainTextEdit, QPushButton, QTableWidget,
                                QTableWidgetItem,
-                               QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QToolButton,
+                               QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QToolBox, QToolButton,
                                QVBoxLayout, QWidget)
 
 from bowtally import config
@@ -91,6 +91,7 @@ NAV_LABELS = {
 }
 NAV_LOCKED = {"dashboard"}     # cannot be hidden
 VISIBLE_ROLE = Qt.ItemDataRole.UserRole + 1
+LOGO_PREVIEW = 120
 # --- Layout-Konstanten für konsistentes UI ---
 TAB_SPACING = 16              # Abstand zwischen GroupBoxen
 GROUP_MARGIN = (12, 10, 12, 10)  # (l, t, r, b) für GroupBox
@@ -205,58 +206,10 @@ class SettingsDialog(QDialog):
         self.resize(min(1387, int(available.width() * 0.9)), min(780, int(available.height() * 0.9)))
         restore_geom(self, "settings_v2")           # v2: sizes saved for the old, smaller default are ignored
         self.finished.connect(lambda: save_geom(self, "settings_v2"))
+        self.finished.connect(self._disconnect_app_state)
         self.settings = ss.all_settings()
         self.club_edits: dict = {}
         self.value_widgets: dict = {}
-
-    # --- Layout-Helpers für konsistentes UI ---
-    def _group_box(self, title: str) -> QGroupBox:
-        """Standard-GroupBox mit einheitlichen Margins."""
-        box = QGroupBox(title)
-        box.setContentsMargins(*GROUP_MARGIN)
-        return box
-
-    def _form(self, parent=None) -> QFormLayout:
-        """QFormLayout mit einheitlichen Spacings und Label-Breite.
-        WICHTIG: Layout explizit auf Parent setzen, damit es in QGroupBox sichtbar ist."""
-        lay = QFormLayout()
-        if parent is not None:
-            parent.setLayout(lay)
-        lay.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        lay.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-        lay.setHorizontalSpacing(FORM_H_SPACING)
-        lay.setVerticalSpacing(FORM_V_SPACING)
-        lay.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        lay.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-        return lay
-
-    def _add_row(self, form: QFormLayout, label: str, widget: QWidget, required=False):
-        """Fügt Reihe mit einheitlicher Label-Breite hinzu."""
-        if hasattr(widget, 'setFixedWidth') and isinstance(widget, (QComboBox, QSpinBox, QDoubleSpinBox)):
-            widget.setFixedWidth(SETTINGS_COMBO_W)
-        lbl = QLabel(label + (" *" if required else ""))
-        lbl.setFixedWidth(SETTINGS_LABEL_W)
-        lbl.setBuddy(widget)
-        form.addRow(lbl, widget)
-
-    def _button_row(self, *buttons, primary_last=True) -> QHBoxLayout:
-        """Einheitliche Button-Reihe: Stretch, dann Buttons (Primary last)."""
-        row = QHBoxLayout()
-        row.addStretch()
-        if primary_last:
-            for b in buttons[:-1]:
-                row.addWidget(b)
-            row.addWidget(buttons[-1])
-        else:
-            for b in buttons:
-                row.addWidget(b)
-        return row
-
-    def _group_box(self, title: str) -> QGroupBox:
-        """Standard-GroupBox mit einheitlichen Margins."""
-        box = QGroupBox(title)
-        box.setContentsMargins(*GROUP_MARGIN)
-        return box
 
         # Build all pages
         all_pages = [
@@ -367,6 +320,36 @@ class SettingsDialog(QDialog):
         self._select_settings_page("club")
         self._saved = self._state()
         self._connect_changes()
+
+    # --- Layout-Helpers für konsistentes UI ---
+    def _group_box(self, title: str) -> QGroupBox:
+        """Standard-GroupBox mit einheitlichen Margins."""
+        box = QGroupBox(title)
+        box.setContentsMargins(*GROUP_MARGIN)
+        return box
+
+    def _add_row(self, form: QFormLayout, label: str, widget: QWidget, required=False):
+        """Fügt Reihe mit einheitlicher Label-Breite hinzu."""
+        if hasattr(widget, 'setFixedWidth') and isinstance(widget, (QComboBox, QSpinBox, QDoubleSpinBox)):
+            widget.setFixedWidth(SETTINGS_COMBO_W)
+        lbl = QLabel(label + (" *" if required else ""))
+        lbl.setFixedWidth(SETTINGS_LABEL_W)
+        if isinstance(widget, QWidget):
+            lbl.setBuddy(widget)
+        form.addRow(lbl, widget)
+
+    def _button_row(self, *buttons, primary_last=True) -> QHBoxLayout:
+        """Einheitliche Button-Reihe: Stretch, dann Buttons (Primary last)."""
+        row = QHBoxLayout()
+        row.addStretch()
+        if primary_last:
+            for b in buttons[:-1]:
+                row.addWidget(b)
+            row.addWidget(buttons[-1])
+        else:
+            for b in buttons:
+                row.addWidget(b)
+        return row
 
     def _on_settings_nav(self, current, _prev):
         if current is None:
@@ -580,7 +563,8 @@ class SettingsDialog(QDialog):
         lay = QFormLayout(parent) if parent is not None else QFormLayout()
         lay.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         lay.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-        lay.setHorizontalSpacing(12)
+        lay.setHorizontalSpacing(FORM_H_SPACING)
+        lay.setVerticalSpacing(FORM_V_SPACING)
         return lay
 
     def _club_tab(self) -> QWidget:
@@ -1741,6 +1725,13 @@ class SettingsDialog(QDialog):
     def _on_app_state(self, state):
         if state == Qt.ApplicationState.ApplicationActive and hasattr(self, "_wa_status"):
             self._refresh_whatsapp_status()       # back from Windows Settings
+
+    def _disconnect_app_state(self):
+        """applicationStateChanged lives on the QApplication singleton, not on this dialog, so
+        the connection outlives the dialog unless removed explicitly - leaving it connected
+        fires _on_app_state against widgets already destroyed."""
+        if hasattr(self, "_wa_status"):
+            QApplication.instance().applicationStateChanged.disconnect(self._on_app_state)
 
     def _assign_whatsapp_desktop(self):
         from bowtally.ui.components.toast import Toast
