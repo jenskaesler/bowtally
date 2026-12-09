@@ -967,9 +967,9 @@ class SettingsDialog(QDialog):
                                            "Mehr dazu in der Hilfe: Backup-Passwort"))
         lay.addWidget(settings_box)
 
-        # ---- Box 2: Backup-Speicherort (QToolBox statt StackedWidget)
+        # ---- Box 2: Backup-Speicherort
         target_box = self._group_box("Backup-Speicherort")
-        target_lay = QVBoxLayout(target_box)
+        target_form = self._form(target_box)
         self._backup_target_combo = QComboBox()
         self._backup_target_combo.setFixedWidth(SETTINGS_COMBO_W)
         self._backup_target_combo.addItem("Lokal", "local")
@@ -979,20 +979,18 @@ class SettingsDialog(QDialog):
             "nextcloud" if ss.get("backup_nextcloud_url") else "local")
         idx = self._backup_target_combo.findData(saved)
         self._backup_target_combo.setCurrentIndex(max(0, idx))
-        self._add_row(self._form(target_box), "Speicherart", self._backup_target_combo)
+        self._add_row(target_form, "Speicherart", self._backup_target_combo)
+        lay.addWidget(target_box)
 
-        # QToolBox statt StackedWidget für bessere UX
+        # QToolBox für die Speicherort-spezifischen Felder
         self._backup_toolbox = QToolBox()
         self._backup_toolbox.setMinimumHeight(300)
 
         # Page 0: local
         local_w = QWidget()
-        local_lay = QVBoxLayout(local_w)
-        local_lay.setContentsMargins(0, 8, 0, 0)
-        local_form = self._form()
+        local_form = self._form(local_w)
         self._backup_path_edit = QLineEdit(ss.get("backup_local_path") or "")
         self._backup_path_edit.setPlaceholderText("Pfad zum Backup-Ordner …")
-        browse_btn = self._menu_icon_button(lambda: self._browse_backup_path())
         path_row = QHBoxLayout()
         path_row.setContentsMargins(0, 0, 0, 0)
         path_row.setSpacing(8)
@@ -1000,28 +998,25 @@ class SettingsDialog(QDialog):
         path_row.addWidget(self._menu_icon_button(lambda: self._browse_backup_path()))
         path_widget = QWidget()
         path_widget.setLayout(path_row)
-        self._add_row(self._form(local_w), "Verzeichnispfad", path_widget)
-        local_lay.addLayout(local_form)
+        self._add_row(local_form, "Verzeichnispfad", path_widget)
         local_btns = self._button_row(
             button("Verbindung testen", lambda: self._test_backup(bs, "local"),
                    tooltip="Schreibzugriff auf Verzeichnis prüfen"),
             button("Backup jetzt erstellen", lambda: self._do_backup_now(bs, "local"), "primary",
                    "Datenbank als JSON sichern")
         )
-        self._add_row(self._form(local_w), "", local_btns)
+        self._add_row(local_form, "", local_btns)
         self._backup_toolbox.addItem(local_w, "Lokal")
 
         # Page 1: network
         net_w = QWidget()
-        net_lay = QVBoxLayout(net_w)
-        net_lay.setContentsMargins(0, 8, 0, 0)
-        net_form = self._form()
+        net_form = self._form(net_w)
         self._net_path_edit = QLineEdit(ss.get("backup_network_path") or "")
         self._net_path_edit.setPlaceholderText(r"\\server\backup")
-        self._add_row(self._form(net_w), "Netzwerkpfad", self._net_path_edit)
+        self._add_row(net_form, "Netzwerkpfad", self._net_path_edit)
         self._net_auth_check = QCheckBox("Anmeldung erforderlich")
         self._net_auth_check.setChecked(ss.get_bool("backup_network_requires_auth"))
-        self._add_row(self._form(net_w), "", self._net_auth_check)
+        self._add_row(net_form, "", self._net_auth_check)
         self._net_auth_widget = QWidget()
         net_auth_form = self._form(self._net_auth_widget)
         net_auth_form.setContentsMargins(0, 0, 0, 0)
@@ -1031,21 +1026,19 @@ class SettingsDialog(QDialog):
         self._add_row(net_auth_form, "Passwort", self._net_pass)
         self._set_net_auth_editable(self._net_auth_check.isChecked())
         self._net_auth_check.toggled.connect(self._set_net_auth_editable)
-        self._add_row(self._form(net_w), "", self._net_auth_widget)
+        self._add_row(net_form, "", self._net_auth_widget)
         net_btns = self._button_row(
             button("Verbindung testen", lambda: self._test_backup(bs, "network"),
                    tooltip="Netzwerkpfad auf Erreichbarkeit prüfen"),
             button("Backup jetzt erstellen", lambda: self._do_backup_now(bs, "network"), "primary",
                    "Datenbank als JSON auf Netzlaufwerk sichern")
         )
-        self._add_row(self._form(net_w), "", net_btns)
+        self._add_row(net_form, "", net_btns)
         self._backup_toolbox.addItem(net_w, "Netzwerk")
 
         # Page 2: nextcloud
         nc_w = QWidget()
-        nc_lay = QVBoxLayout(nc_w)
-        nc_lay.setContentsMargins(0, 8, 0, 0)
-        nc_form = self._form()
+        nc_form = self._form(nc_w)
         self._nc_url = QLineEdit(ss.get("backup_nextcloud_url") or "")
         self._nc_url.setPlaceholderText("https://ihre-nextcloud.de")
         self._nc_user = QLineEdit(ss.get("backup_nextcloud_user") or "")
@@ -1053,18 +1046,17 @@ class SettingsDialog(QDialog):
         self._nc_pass.setEchoMode(QLineEdit.EchoMode.Password)
         self._nc_path = QLineEdit(ss.get("backup_nextcloud_path") or "BowTally/Backups")
         self._nc_path.setPlaceholderText("/BowTally/Backups")
-        self._add_row(self._form(nc_w), "Server-URL", self._nc_url)
-        self._add_row(self._form(nc_w), "Benutzername", self._nc_user)
-        self._add_row(self._form(nc_w), "Passwort", self._nc_pass)
-        self._add_row(self._form(nc_w), "Zielpfad", self._nc_path)
-        nc_lay.addLayout(nc_form)
+        self._add_row(nc_form, "Server-URL", self._nc_url)
+        self._add_row(nc_form, "Benutzername", self._nc_user)
+        self._add_row(nc_form, "Passwort", self._nc_pass)
+        self._add_row(nc_form, "Zielpfad", self._nc_path)
         nc_btns = self._button_row(
             button("Verbindung testen", lambda: self._test_backup(bs, "nextcloud"),
                    tooltip="WebDAV-Verbindung zu Nextcloud prüfen"),
             button("Backup jetzt erstellen", lambda: self._do_backup_now(bs, "nextcloud"), "primary",
                    "Backup in Nextcloud hochladen")
         )
-        self._add_row(self._form(nc_w), "", nc_btns)
+        self._add_row(nc_form, "", nc_btns)
         self._backup_toolbox.addItem(nc_w, "Nextcloud")
 
         lay.addWidget(self._backup_toolbox)
@@ -1079,7 +1071,6 @@ class SettingsDialog(QDialog):
                    "danger", "Backup-ZIP auswählen und Datenbank ersetzen")
         )
         restore_lay.addLayout(restore_btns)
-        lay.addWidget(target_box)
         lay.addWidget(restore_box)
         lay.addStretch()
         scroll = QScrollArea()
@@ -1087,11 +1078,11 @@ class SettingsDialog(QDialog):
         scroll.setWidget(inner)
         return scroll
 
-    def _suggest_backup_password(self, show_password: QCheckBox):
+    def _suggest_backup_password(self):
         import secrets
         alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"  # no 0/O/1/l/I
         self._backup_zip_password.setText("".join(secrets.choice(alphabet) for _ in range(20)))
-        show_password.setChecked(True)
+        self._backup_zip_password.setEchoMode(QLineEdit.EchoMode.Normal)
 
     def _browse_backup_path(self):
         path = QFileDialog.getExistingDirectory(self, "Backup-Ordner auswählen",
