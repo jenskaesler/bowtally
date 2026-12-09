@@ -985,6 +985,8 @@ class SettingsDialog(QDialog):
         # QToolBox für die Speicherort-spezifischen Felder
         self._backup_toolbox = QToolBox()
         self._backup_toolbox.setMinimumHeight(300)
+        self._backup_target_combo.currentIndexChanged.connect(
+            lambda idx: self._backup_toolbox.setCurrentIndex(idx))
 
         # Page 0: local
         local_w = QWidget()
