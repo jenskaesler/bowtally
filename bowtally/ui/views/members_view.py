@@ -3,7 +3,7 @@
 helper history, notes and files."""
 from datetime import date
 
-from PySide6.QtCore import QSettings, QSize, Qt, Signal
+from PySide6.QtCore import QSettings, QSize, Qt, Signal, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox,
                                QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QTabWidget, QTableWidget,
@@ -244,8 +244,11 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
                       and self._model.item(row).checkState() == Qt.CheckState.Checked]
             text = ", ".join(checked)
             self.lineEdit().setText(text)
-            self.lineEdit().setCursorPosition(0)   # show the start, not the (scrolled-to) end
-            self.lineEdit().setToolTip(text)        # full list on hover if it doesn't all fit
+            # Defer cursor reset so it runs after Qt's internal line-edit processing
+            # (which can reset cursor to end when text changes). A 0ms single-shot
+            # timer ensures this runs in the next event loop iteration.
+            QTimer.singleShot(0, lambda: self.lineEdit().setCursorPosition(0))
+            self.lineEdit().setToolTip(text)
 
         def current_data(self) -> str:
             return ", ".join([
