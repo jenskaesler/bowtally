@@ -6,11 +6,11 @@ import sys
 from PySide6.QtCore import QProcess, Qt, QSize, QTimer
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog,
-                               QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
+                               QFileDialog, QFormLayout, QFrame, QGridLayout,
                                QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QPlainTextEdit, QPushButton, QTableWidget,
                                QTableWidgetItem,
-                               QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QToolBox, QToolButton,
+                               QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QToolButton,
                                QVBoxLayout, QWidget)
 
 from bowtally import config
@@ -92,14 +92,8 @@ NAV_LABELS = {
 NAV_LOCKED = {"dashboard"}     # cannot be hidden
 VISIBLE_ROLE = Qt.ItemDataRole.UserRole + 1
 LOGO_PREVIEW = 120
-# --- Layout-Konstanten für konsistentes UI ---
-TAB_SPACING = 16              # Abstand zwischen GroupBoxen
-GROUP_MARGIN = (12, 10, 12, 10)  # (l, t, r, b) für GroupBox
-FORM_H_SPACING = 12           # Horizontaler Abstand in QFormLayout
-FORM_V_SPACING = 8            # Vertikaler Abstand zwischen Form-Zeilen
-SETTINGS_LABEL_W = 200        # fixed label column width so all tabs align
-SETTINGS_COMBO_W = 220        # fixed width for combos / spinboxes / pickers
-SIDEBAR_W = 260               # Sidebar-Breite (war 220)
+SETTINGS_LABEL_W = 200   # fixed label column width so all tabs align
+SETTINGS_COMBO_W = 220   # fixed width for combos / spinboxes / pickers
 COLOR_ORDER = ["_background", "_surface", "_border", "_text", "_text_secondary"]
 BRAND_COLORS = {ss.KEY_COLOR_PRIMARY, ss.KEY_COLOR_SECONDARY, ss.KEY_COLOR_ACCENT}
 
@@ -206,7 +200,6 @@ class SettingsDialog(QDialog):
         self.resize(min(1387, int(available.width() * 0.9)), min(780, int(available.height() * 0.9)))
         restore_geom(self, "settings_v2")           # v2: sizes saved for the old, smaller default are ignored
         self.finished.connect(lambda: save_geom(self, "settings_v2"))
-        self.finished.connect(self._disconnect_app_state)
         self.settings = ss.all_settings()
         self.club_edits: dict = {}
         self.value_widgets: dict = {}
@@ -228,12 +221,6 @@ class SettingsDialog(QDialog):
             ("backup",   self._backup_tab()),
             ("advanced", self._advanced_tab()),
         ]
-        # Ensure all tabs have consistent spacing
-        for _, widget in all_pages:
-            if isinstance(widget, QWidget):
-                layout = widget.layout()
-                if layout:
-                    layout.setSpacing(TAB_SPACING)
         self._stack = QStackedWidget()
         self._page_index: dict[str, int] = {}
         for key, widget in all_pages:
@@ -244,7 +231,7 @@ class SettingsDialog(QDialog):
         from bowtally.ui import theme as _th
         t = _th.current()
         sidebar = QWidget()
-        sidebar.setFixedWidth(SIDEBAR_W)
+        sidebar.setFixedWidth(220)
         sidebar_lay = QVBoxLayout(sidebar)
         sidebar_lay.setContentsMargins(8, 8, 8, 8)
         sidebar_lay.setSpacing(6)
@@ -320,36 +307,6 @@ class SettingsDialog(QDialog):
         self._select_settings_page("club")
         self._saved = self._state()
         self._connect_changes()
-
-    # --- Layout-Helpers für konsistentes UI ---
-    def _group_box(self, title: str) -> QGroupBox:
-        """Standard-GroupBox mit einheitlichen Margins."""
-        box = QGroupBox(title)
-        box.setContentsMargins(*GROUP_MARGIN)
-        return box
-
-    def _add_row(self, form: QFormLayout, label: str, widget: QWidget, required=False):
-        """Fügt Reihe mit einheitlicher Label-Breite hinzu."""
-        if hasattr(widget, 'setFixedWidth') and isinstance(widget, (QComboBox, QSpinBox, QDoubleSpinBox)):
-            widget.setFixedWidth(SETTINGS_COMBO_W)
-        lbl = QLabel(label + (" *" if required else ""))
-        lbl.setFixedWidth(SETTINGS_LABEL_W)
-        if isinstance(widget, QWidget):
-            lbl.setBuddy(widget)
-        form.addRow(lbl, widget)
-
-    def _button_row(self, *buttons, primary_last=True) -> QHBoxLayout:
-        """Einheitliche Button-Reihe: Stretch, dann Buttons (Primary last)."""
-        row = QHBoxLayout()
-        row.addStretch()
-        if primary_last:
-            for b in buttons[:-1]:
-                row.addWidget(b)
-            row.addWidget(buttons[-1])
-        else:
-            for b in buttons:
-                row.addWidget(b)
-        return row
 
     def _on_settings_nav(self, current, _prev):
         if current is None:
@@ -563,23 +520,23 @@ class SettingsDialog(QDialog):
         lay = QFormLayout(parent) if parent is not None else QFormLayout()
         lay.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         lay.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-        lay.setHorizontalSpacing(FORM_H_SPACING)
-        lay.setVerticalSpacing(FORM_V_SPACING)
+        lay.setHorizontalSpacing(12)
         return lay
 
+    # ------------------------------------------------------------ tab 1
     def _club_tab(self) -> QWidget:
         club = ss.get_club_profile()
         inner = QWidget()
         lay = QVBoxLayout(inner)
-        lay.setSpacing(TAB_SPACING)
+        lay.setSpacing(10)
 
         # "Verein" box: full width
-        verein_box = self._group_box("Verein")
+        verein_box = QGroupBox("Verein")
         verein_form = self._form(verein_box)
         for key in ("club_name", "federation", "club_number"):
             edit = QLineEdit(club.get(key) or "")
             self.club_edits[key] = edit
-            self._add_row(verein_form, CLUB_LABELS[key], edit)
+            verein_form.addRow(self._flbl(CLUB_LABELS[key]), edit)
         lay.addWidget(verein_box)
 
         # 2-column grid for remaining boxes
@@ -587,21 +544,20 @@ class SettingsDialog(QDialog):
         club_grid.setSpacing(10)
         club_grid.setColumnStretch(0, 1)
         club_grid.setColumnStretch(1, 1)
-        club_grid.setRowMinimumHeight(0, 160)
 
         for col, (box_title, keys) in enumerate([
             ("Adresse", ("street", "zip_code", "city", "country")),
             ("Kontakt", ("phone", "email", "website")),
         ]):
-            box = self._group_box(box_title)
+            box = QGroupBox(box_title)
             form = self._form(box)
             for key in keys:
                 edit = QLineEdit(club.get(key) or "")
                 self.club_edits[key] = edit
-                self._add_row(form, CLUB_LABELS[key], edit)
+                form.addRow(self._flbl(CLUB_LABELS[key]), edit)
             club_grid.addWidget(box, 0, col)
 
-        box_default_contact = self._group_box("Standard-Kontaktperson")
+        box_default_contact = QGroupBox("Standard-Kontaktperson")
         form_dc = self._form(box_default_contact)
         self._default_contact_combo = QComboBox()
         self._default_contact_combo.setFixedWidth(SETTINGS_COMBO_W)
@@ -612,10 +568,10 @@ class SettingsDialog(QDialog):
         if idx >= 0:
             self._default_contact_combo.setCurrentIndex(idx)
         self.value_widgets["default_contact_role"] = self._default_contact_combo
-        self._add_row(form_dc, "Rolle", self._default_contact_combo)
+        form_dc.addRow(self._flbl("Rolle"), self._default_contact_combo)
         club_grid.addWidget(box_default_contact, 1, 0)
 
-        box_logo = self._group_box("Logo")
+        box_logo = QGroupBox("Logo")
         logo_lay = QHBoxLayout(box_logo)
         self._logo_path = club.get("logo_path") or ""
         self.logo_preview = QLabel()
@@ -724,20 +680,16 @@ class SettingsDialog(QDialog):
             self.club_edits[f"{role_key}_email"] = email_edit
 
             # Layout: Picker oben, dann Felder
-            self._add_row(form, "Mitglied", member_combo)
-            self._add_row(form, "Vorname", fname_edit)
-            self._add_row(form, "Nachname", lname_edit)
-            self._add_row(form, "Telefon", phone_edit)
-            self._add_row(form, "E-Mail", email_edit)
+            form.addRow(self._flbl("Mitglied"), member_combo)
+            form.addRow(self._flbl("Vorname"), fname_edit)
+            form.addRow(self._flbl("Nachname"), lname_edit)
+            form.addRow(self._flbl("Telefon"), phone_edit)
+            form.addRow(self._flbl("E-Mail"), email_edit)
 
             row, col = divmod(i, 2)
             grid.addWidget(box, row, col)
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
-        grid.setRowMinimumHeight(0, 180)
-        grid.setRowMinimumHeight(1, 180)
-        grid.setRowMinimumHeight(2, 180)
-
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(inner)
@@ -931,10 +883,9 @@ class SettingsDialog(QDialog):
         from bowtally.services import backup_service as bs
         inner = QWidget()
         lay = QVBoxLayout(inner)
-        lay.setSpacing(TAB_SPACING)
 
         # ---- Box 1: Backup-Einstellungen
-        settings_box = self._group_box("Backup-Einstellungen")
+        settings_box = QGroupBox("Backup-Einstellungen")
         settings_form = self._form(settings_box)
         self._backup_on_close = QCheckBox("Automatisches Backup beim Beenden der App")
         self._backup_on_close.setChecked(ss.get_bool("backup_on_close"))
@@ -960,16 +911,16 @@ class SettingsDialog(QDialog):
         password_row.addWidget(suggest_btn)
         password_widget = QWidget()
         password_widget.setLayout(password_row)
-        self._add_row(settings_form, "Automatisch beim Beenden", self._backup_on_close)
-        self._add_row(settings_form, "Anzahl aufbewahren", self._backup_keep_count)
-        self._add_row(settings_form, "Backup-Passwort *", password_widget)
+        settings_form.addRow("", self._backup_on_close)
+        settings_form.addRow(self._flbl("Anzahl aufbewahren"), self._backup_keep_count)
+        settings_form.addRow(self._flbl("Backup-Passwort *"), password_widget)
         settings_form.addRow("", help_link("Backup & Updates", "backup-passwort",
                                            "Mehr dazu in der Hilfe: Backup-Passwort"))
         lay.addWidget(settings_box)
 
         # ---- Box 2: Backup-Speicherort
-        target_box = self._group_box("Backup-Speicherort")
-        target_form = self._form(target_box)
+        target_box = QGroupBox("Backup-Speicherort")
+        target_lay = QVBoxLayout(target_box)
         self._backup_target_combo = QComboBox()
         self._backup_target_combo.setFixedWidth(SETTINGS_COMBO_W)
         self._backup_target_combo.addItem("Lokal", "local")
@@ -979,68 +930,80 @@ class SettingsDialog(QDialog):
             "nextcloud" if ss.get("backup_nextcloud_url") else "local")
         idx = self._backup_target_combo.findData(saved)
         self._backup_target_combo.setCurrentIndex(max(0, idx))
-        self._add_row(target_form, "Speicherart", self._backup_target_combo)
-        lay.addWidget(target_box)
+        _combo_form = self._form()
+        _combo_form.addRow(self._flbl("Speicherart"), self._backup_target_combo)
+        target_lay.addLayout(_combo_form)
 
-        # QToolBox für die Speicherort-spezifischen Felder
-        self._backup_toolbox = QToolBox()
-        self._backup_toolbox.setMinimumHeight(300)
-        self._backup_target_combo.currentIndexChanged.connect(
-            lambda idx: self._backup_toolbox.setCurrentIndex(idx))
+        self._backup_stack = QStackedWidget()
 
         # Page 0: local
         local_w = QWidget()
-        local_form = self._form(local_w)
+        local_lay = QVBoxLayout(local_w)
+        local_lay.setContentsMargins(0, 8, 0, 0)
+        local_form = self._form()
         self._backup_path_edit = QLineEdit(ss.get("backup_local_path") or "")
         self._backup_path_edit.setPlaceholderText("Pfad zum Backup-Ordner …")
+        browse_btn = self._menu_icon_button(lambda: self._browse_backup_path())
         path_row = QHBoxLayout()
         path_row.setContentsMargins(0, 0, 0, 0)
         path_row.setSpacing(8)
         path_row.addWidget(self._backup_path_edit, 1)
-        path_row.addWidget(self._menu_icon_button(lambda: self._browse_backup_path()))
+        path_row.addWidget(browse_btn)
         path_widget = QWidget()
         path_widget.setLayout(path_row)
-        self._add_row(local_form, "Verzeichnispfad", path_widget)
-        local_btns = self._button_row(
-            button("Verbindung testen", lambda: self._test_backup(bs, "local"),
-                   tooltip="Schreibzugriff auf Verzeichnis prüfen"),
-            button("Backup jetzt erstellen", lambda: self._do_backup_now(bs, "local"), "primary",
-                   "Datenbank als JSON sichern")
-        )
-        self._add_row(local_form, "", local_btns)
-        self._backup_toolbox.addItem(local_w, "Lokal")
+        local_form.addRow(self._flbl("Verzeichnispfad"), path_widget)
+        local_lay.addLayout(local_form)
+        local_btns = QHBoxLayout()
+        local_btns.setSpacing(8)
+        local_btns.addWidget(button("Verbindung testen",
+                                    lambda: self._test_backup(bs, "local"),
+                                    tooltip="Schreibzugriff auf Verzeichnis prüfen"))
+        local_btns.addWidget(button("Backup jetzt erstellen",
+                                    lambda: self._do_backup_now(bs, "local"), "primary",
+                                    "Datenbank als JSON sichern"))
+        local_btns.addStretch()
+        local_form.addRow("", local_btns)
+        self._backup_stack.addWidget(local_w)
 
         # Page 1: network
         net_w = QWidget()
-        net_form = self._form(net_w)
+        net_lay = QVBoxLayout(net_w)
+        net_lay.setContentsMargins(0, 8, 0, 0)
+        net_form = self._form()
         self._net_path_edit = QLineEdit(ss.get("backup_network_path") or "")
         self._net_path_edit.setPlaceholderText(r"\\server\backup")
-        self._add_row(net_form, "Netzwerkpfad", self._net_path_edit)
+        net_form.addRow(self._flbl("Netzwerkpfad"), self._net_path_edit)
         self._net_auth_check = QCheckBox("Anmeldung erforderlich")
         self._net_auth_check.setChecked(ss.get_bool("backup_network_requires_auth"))
-        self._add_row(net_form, "", self._net_auth_check)
+        net_form.addRow("", self._net_auth_check)
+        net_lay.addLayout(net_form)
         self._net_auth_widget = QWidget()
         net_auth_form = self._form(self._net_auth_widget)
         net_auth_form.setContentsMargins(0, 0, 0, 0)
         self._net_user = QLineEdit(ss.get("backup_network_user") or "")
         self._net_pass = PasswordField()
-        self._add_row(net_auth_form, "Benutzername", self._net_user)
-        self._add_row(net_auth_form, "Passwort", self._net_pass)
+        net_auth_form.addRow(self._flbl("Benutzername"), self._net_user)
+        net_auth_form.addRow(self._flbl("Passwort"), self._net_pass)
         self._set_net_auth_editable(self._net_auth_check.isChecked())
         self._net_auth_check.toggled.connect(self._set_net_auth_editable)
-        self._add_row(net_form, "", self._net_auth_widget)
-        net_btns = self._button_row(
-            button("Verbindung testen", lambda: self._test_backup(bs, "network"),
-                   tooltip="Netzwerkpfad auf Erreichbarkeit prüfen"),
-            button("Backup jetzt erstellen", lambda: self._do_backup_now(bs, "network"), "primary",
-                   "Datenbank als JSON auf Netzlaufwerk sichern")
-        )
-        self._add_row(net_form, "", net_btns)
-        self._backup_toolbox.addItem(net_w, "Netzwerk")
+        net_lay.addWidget(self._net_auth_widget)
+        net_btns = QHBoxLayout()
+        net_btns.setSpacing(8)
+        net_btns.addWidget(button("Verbindung testen",
+                                  lambda: self._test_backup(bs, "network"),
+                                  tooltip="Netzwerkpfad auf Erreichbarkeit prüfen"))
+        net_btns.addWidget(button("Backup jetzt erstellen",
+                                  lambda: self._do_backup_now(bs, "network"), "primary",
+                                  "Datenbank als JSON auf Netzlaufwerk sichern"))
+        net_btns.addStretch()
+        net_form.addRow("", net_btns)
+        self._backup_stack.addWidget(net_w)
 
         # Page 2: nextcloud
         nc_w = QWidget()
-        nc_form = self._form(nc_w)
+        nc_lay = QVBoxLayout(nc_w)
+        nc_lay.setContentsMargins(0, 8, 0, 0)
+        nc_form = self._form()
         self._nc_url = QLineEdit(ss.get("backup_nextcloud_url") or "")
         self._nc_url.setPlaceholderText("https://ihre-nextcloud.de")
         self._nc_user = QLineEdit(ss.get("backup_nextcloud_user") or "")
@@ -1048,43 +1011,56 @@ class SettingsDialog(QDialog):
         self._nc_pass.setEchoMode(QLineEdit.EchoMode.Password)
         self._nc_path = QLineEdit(ss.get("backup_nextcloud_path") or "BowTally/Backups")
         self._nc_path.setPlaceholderText("/BowTally/Backups")
-        self._add_row(nc_form, "Server-URL", self._nc_url)
-        self._add_row(nc_form, "Benutzername", self._nc_user)
-        self._add_row(nc_form, "Passwort", self._nc_pass)
-        self._add_row(nc_form, "Zielpfad", self._nc_path)
-        nc_btns = self._button_row(
-            button("Verbindung testen", lambda: self._test_backup(bs, "nextcloud"),
-                   tooltip="WebDAV-Verbindung zu Nextcloud prüfen"),
-            button("Backup jetzt erstellen", lambda: self._do_backup_now(bs, "nextcloud"), "primary",
-                   "Backup in Nextcloud hochladen")
-        )
-        self._add_row(nc_form, "", nc_btns)
-        self._backup_toolbox.addItem(nc_w, "Nextcloud")
+        nc_form.addRow(self._flbl("Server-URL"), self._nc_url)
+        nc_form.addRow(self._flbl("Benutzername"), self._nc_user)
+        nc_form.addRow(self._flbl("Passwort"), self._nc_pass)
+        nc_form.addRow(self._flbl("Zielpfad"), self._nc_path)
+        nc_lay.addLayout(nc_form)
+        nc_btns = QHBoxLayout()
+        nc_btns.setSpacing(8)
+        nc_btns.addWidget(button("Verbindung testen",
+                                 lambda: self._test_backup(bs, "nextcloud"),
+                                 tooltip="WebDAV-Verbindung zu Nextcloud prüfen"))
+        nc_btns.addWidget(button("Backup jetzt erstellen",
+                                 lambda: self._do_backup_now(bs, "nextcloud"), "primary",
+                                 "Backup in Nextcloud hochladen"))
+        nc_btns.addStretch()
+        nc_form.addRow("", nc_btns)
+        self._backup_stack.addWidget(nc_w)
 
-        lay.addWidget(self._backup_toolbox)
+        self._backup_stack.setCurrentIndex(self._backup_target_combo.currentIndex())
+        self._backup_target_combo.currentIndexChanged.connect(self._backup_stack.setCurrentIndex)
+        target_lay.addWidget(self._backup_stack)
+        lay.addWidget(target_box)
 
         # ---- Box 3: Wiederherstellen
-        restore_box = self._group_box("Wiederherstellen")
+        restore_box = QGroupBox("Wiederherstellen")
         restore_lay = QVBoxLayout(restore_box)
         restore_lay.addWidget(QLabel("Wähle eine lokale Backup-Datei (.zip):",
                                      objectName="pageSubtitle"))
-        restore_btns = self._button_row(
-            button("Backup wiederherstellen", lambda: self._do_restore(bs),
-                   "danger", "Backup-ZIP auswählen und Datenbank ersetzen")
-        )
+        restore_btns = QHBoxLayout()
+        restore_btns.addWidget(button("Backup wiederherstellen",
+                                      lambda: self._do_restore(bs),
+                                      "danger",
+                                      "Backup-ZIP auswählen und Datenbank ersetzen"))
+        restore_btns.addStretch()
         restore_lay.addLayout(restore_btns)
         lay.addWidget(restore_box)
         lay.addStretch()
+        # Minimum = the box never shrinks below its size hint (no squeezed rows, no cut-off buttons);
+        # the tab scrolls instead.
+        for box in (settings_box, target_box, restore_box):
+            box.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(inner)
         return scroll
 
-    def _suggest_backup_password(self):
+    def _suggest_backup_password(self, show_password: QCheckBox):
         import secrets
         alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"  # no 0/O/1/l/I
         self._backup_zip_password.setText("".join(secrets.choice(alphabet) for _ in range(20)))
-        self._backup_zip_password.setEchoMode(QLineEdit.EchoMode.Normal)
+        show_password.setChecked(True)
 
     def _browse_backup_path(self):
         path = QFileDialog.getExistingDirectory(self, "Backup-Ordner auswählen",
@@ -1718,13 +1694,6 @@ class SettingsDialog(QDialog):
     def _on_app_state(self, state):
         if state == Qt.ApplicationState.ApplicationActive and hasattr(self, "_wa_status"):
             self._refresh_whatsapp_status()       # back from Windows Settings
-
-    def _disconnect_app_state(self):
-        """applicationStateChanged lives on the QApplication singleton, not on this dialog, so
-        the connection outlives the dialog unless removed explicitly - leaving it connected
-        fires _on_app_state against widgets already destroyed."""
-        if hasattr(self, "_wa_status"):
-            QApplication.instance().applicationStateChanged.disconnect(self._on_app_state)
 
     def _assign_whatsapp_desktop(self):
         from bowtally.ui.components.toast import Toast
