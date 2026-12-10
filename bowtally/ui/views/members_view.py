@@ -3,7 +3,7 @@
 helper history, notes and files."""
 from datetime import date
 
-from PySide6.QtCore import QSettings, QSize, Qt, Signal, QTimer
+from PySide6.QtCore import QSettings, QSize, Qt, Signal
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox,
                                QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QTabWidget, QTableWidget,
@@ -198,6 +198,13 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
             self._model.appendRow(select_all_item)
 
             self._model.itemChanged.connect(self._on_item_changed)
+            # No row is ever "current": an editable QComboBox re-syncs the line edit to
+            # the model's display text at currentIndex whenever that row's data changes.
+            # With the default currentIndex 0, checking/unchecking the first item overwrote
+            # our own comma-joined text with just that one item's label; index -1 never
+            # matches any row, so that auto-sync never fires (matching every other row,
+            # which already differs from currentIndex 0 and was never affected).
+            self.setCurrentIndex(-1)
 
         def eventFilter(self, obj, event):
             if obj is not self.view().viewport():
@@ -244,11 +251,8 @@ def _multi_choice_combo(choices: list[str]) -> QComboBox:
                       and self._model.item(row).checkState() == Qt.CheckState.Checked]
             text = ", ".join(checked)
             self.lineEdit().setText(text)
-            # Defer cursor reset so it runs after Qt's internal line-edit processing
-            # (which can reset cursor to end when text changes). A 0ms single-shot
-            # timer ensures this runs in the next event loop iteration.
-            QTimer.singleShot(0, lambda: self.lineEdit().setCursorPosition(0))
-            self.lineEdit().setToolTip(text)
+            self.lineEdit().setCursorPosition(0)   # show the start, not the (scrolled-to) end
+            self.lineEdit().setToolTip(text)        # full list on hover if it doesn't all fit
 
         def current_data(self) -> str:
             return ", ".join([

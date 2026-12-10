@@ -124,18 +124,16 @@ dem Schema `yyyy.MM.patch` (Jahr.Monat.Patch).
 - **🐛 TypeError bei „Neue Startgebühr“** — Der Fenstertitel wurde als Positionsargument an
   `QDialog.__init__` übergeben, das nur ein Eltern-Widget erwartet. Titel wird jetzt per
   `setWindowTitle()` gesetzt.
-- **🐛 Einstellungen: leeres/schwarzes Fenster** — Beim letzten Umbau landete der Teil von
-  `__init__`, der Stack, Seitenleiste und das Dialog-Layout aufbaut, versehentlich als
-  unerreichbarer Code nach einem `return` in einer doppelt definierten Hilfsmethode; der Dialog
-  setzte dadurch nie ein Layout. Code zurück in `__init__` verschoben, Duplikate entfernt.
-- **🐛 Einstellungen: NameError beim Öffnen** — `QDoubleSpinBox`, `QToolBox` und die Konstante
-  `LOGO_PREVIEW` gingen beim selben Umbau als Imports/Definition verloren. Ergänzt.
-- **🐛 Einstellungen: TypeError bei Button-Zeilen im Backup-Tab** — `setBuddy()` wurde auch für
-  Button-Zeilen (Layouts statt Widgets) aufgerufen. Wird jetzt nur noch für echte Widgets gesetzt.
-- **🐛 Einstellungen: Absturz nach WhatsApp-Status-Wechsel** — Die Verbindung auf
-  `QApplication.applicationStateChanged` (für die WhatsApp-Desktop-Zuordnung) wurde beim
-  Schließen des Dialogs nie gelöst und feuerte danach gegen ein bereits zerstörtes Label. Wird
-  jetzt beim Schließen des Dialogs getrennt.
+- **📐 Abstand zwischen Filterleiste und Untertitel uneinheitlich** — Der Zeilenabstand wurde
+  gesetzt, nachdem die Widgets schon eingefügt waren, und wirkte sich dadurch nicht überall
+  gleich aus. Wird jetzt vor dem Einfügen gesetzt, damit alle Tabs den gleichen Abstand zeigen.
+- **☑️ Mehrfachauswahl-Listen: erster Eintrag zeigte nur sich selbst an** — Beim An-/Abwählen
+  des ersten Listeneintrags zeigte das Feld nur diesen einen Eintrag statt der kompletten,
+  kommagetrennten Auswahl; alle anderen Einträge funktionierten korrekt. Ursache: Ein editierbares
+  `QComboBox` gleicht sein Textfeld automatisch mit dem Modell-Text des aktuellen Eintrags ab,
+  sobald sich dessen Daten ändern – ohne explizite Auswahl war das immer Zeile 0 (der erste
+  Eintrag), weshalb nur dort die eigene Anzeige überschrieben wurde. Behoben, indem kein Eintrag
+  als „aktuell“ gilt (`setCurrentIndex(-1)`).
 
 ## [2026.11.8] – 2026-11-28
 
